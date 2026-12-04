@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import * as m from "motion/react-m";
-import { useInView, useReducedMotion, type Easing, type Variants } from "motion/react";
+import { useInView, type Easing, type Variants } from "motion/react";
+import { useReducedMotion } from "../useReducedMotion";
 
 const FONT = "'Geist Mono', ui-monospace, monospace";
 const SERIF = "'Instrument Serif', 'Times New Roman', serif";

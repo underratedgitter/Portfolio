@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import * as m from "motion/react-m";
-import { useReducedMotion, type Easing } from "motion/react";
+import { type Easing } from "motion/react";
+import { useReducedMotion } from "../useReducedMotion";
 import { experience, profile } from "../data/content";
 import { SystemGraphic } from "./SystemGraphic";
 import { PillLink } from "./PillLink";
@@ -32,12 +33,13 @@ function formatIST(date: Date) {
   }).format(date);
 }
 
+function subscribeToClock(notify: () => void) {
+  const id = window.setInterval(notify, 1000);
+  return () => window.clearInterval(id);
+}
+
 function LocalTime() {
-  const [time, setTime] = useState(() => formatIST(new Date()));
-  useEffect(() => {
-    const id = window.setInterval(() => setTime(formatIST(new Date())), 1000);
-    return () => window.clearInterval(id);
-  }, []);
+  const time = useSyncExternalStore(subscribeToClock, () => formatIST(new Date()), () => "--:--:--");
   return <>{time} IST</>;
 }
 
@@ -102,7 +104,7 @@ export function Hero() {
 
           <m.div {...fade(0.45)} className="label relative mt-6 flex items-center justify-between pb-4 pt-3 text-white/55 sm:mt-8">
             <Rule side="top" soft />
-            <span>Portfolio · {YEAR}</span>
+            <span suppressHydrationWarning>Portfolio · {YEAR}</span>
             <span className="hidden sm:inline">Pipelines · Telemetry · Reliability</span>
             <a href="#work" className="transition-opacity duration-200 hover:opacity-50">
               Scroll <span aria-hidden>↓</span>

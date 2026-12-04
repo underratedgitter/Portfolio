@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as m from "motion/react-m";
-import { useInView, useReducedMotion } from "motion/react";
+import { useInView } from "motion/react";
+import { useReducedMotion } from "../useReducedMotion";
 import { animate, svg, type JSAnimation } from "animejs";
 
 const NODES = [

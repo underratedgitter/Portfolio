@@ -1,5 +1,6 @@
 import * as m from "motion/react-m";
-import { useReducedMotion, type Easing } from "motion/react";
+import { type Easing } from "motion/react";
+import { useReducedMotion } from "../useReducedMotion";
 import type { ReactNode } from "react";
 
 const EASE: Easing = [0.16, 1, 0.3, 1];

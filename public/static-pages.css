@@ -1,0 +1,52 @@
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/google/geist-normal-300-600-latin.woff2') format('woff2');
+  font-weight: 300 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/google/instrument-serif-normal-400-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html { background: #000; color: #fff; }
+body { margin: 0; font: 400 1rem/1.6 Geist, sans-serif; }
+a { color: inherit; text-underline-offset: .2em; }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.sheet { max-width: 66rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
+.topnav { display: flex; justify-content: space-between; gap: 1rem; padding: 1.4rem 0; border-bottom: 1px solid #aaa; }
+.intro { padding: 3.5rem 0; }
+.eyebrow, .meta { font-size: .875rem; letter-spacing: .04em; }
+.eyebrow { text-transform: uppercase; }
+h1, h2 { font: 400 clamp(2.5rem, 7vw, 5rem)/1 'Instrument Serif', serif; margin: 0 0 1rem; }
+h2 { font-size: clamp(2rem, 4vw, 3rem); }
+h3 { font-size: 1.1rem; margin: 0; }
+p { margin: .7rem 0; }
+.contact-links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.25rem; }
+.sheet section { border-top: 1px solid #777; padding: 2rem 0; }
+article { margin: 1.7rem 0; }
+.meta { color: #c7c7c7; }
+.skills { display: grid; gap: 1rem; }
+.skills div { display: grid; grid-template-columns: minmax(9rem, 1fr) 3fr; gap: 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+.not-found { min-height: 100vh; max-width: 66rem; padding: 3rem 1.5rem; margin: auto; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.code { font: 400 clamp(6rem, 24vw, 16rem)/.9 'Instrument Serif', serif; margin: 2rem 0; }
+.home-link { display: inline-block; border: 1px solid #fff; padding: .8rem 1.2rem; margin-top: 1.5rem; text-decoration: none; }
+.home-link:hover { color: #000; background: #fff; }
+@media (max-width: 35rem) { .skills div { grid-template-columns: 1fr; gap: .2rem; } }
+@media print {
+  @page { margin: 16mm; }
+  html { background: #fff; color: #000; }
+  body { font-size: 10pt; }
+  .sheet { max-width: none; padding: 0; }
+  .topnav { display: none; }
+  .intro { padding: 0 0 1rem; }
+  .sheet section { border-color: #888; padding: .7rem 0; }
+  h1 { font-size: 28pt; }
+  h2 { font-size: 19pt; }
+  article { break-inside: avoid; margin: .8rem 0; }
+  .meta { color: #333; }
+}

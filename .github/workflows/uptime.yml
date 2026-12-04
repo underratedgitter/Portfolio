@@ -1,0 +1,28 @@
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check portfolio over HTTPS
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            status=$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 3 --connect-timeout 10 --max-time 30 --output /dev/null --write-out '%{http_code}' https://thepatelsuraj.dev/ || true)
+            if [[ "$status" == 200 ]]; then
+              echo "Portfolio returned HTTP 200"
+              exit 0
+            fi
+            echo "Attempt $attempt returned ${status:-no response}"
+            if (( attempt < 3 )); then sleep 10; fi
+          done
+          echo "Portfolio did not return HTTP 200 after three attempts" >&2
+          exit 1

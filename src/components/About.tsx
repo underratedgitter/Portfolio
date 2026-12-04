@@ -46,6 +46,9 @@ export function About() {
               Download <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">↗</span>
             </p>
           </a>
+          <a href="/resume/" className="label inline-block underline underline-offset-4">
+            Read HTML résumé
+          </a>
           <div>
             <p className="label text-white/50">Education</p>
             <p className="mt-3 text-[15px] leading-snug">{education.degree}</p>

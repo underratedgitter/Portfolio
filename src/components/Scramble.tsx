@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "../useReducedMotion";
 
 type Trigger = "view" | "hover";
 

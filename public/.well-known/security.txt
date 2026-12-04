@@ -1,0 +1,4 @@
+Contact: mailto:sp9023156004@gmail.com
+Expires: 2027-12-04T00:00:00.000Z
+Canonical: https://thepatelsuraj.dev/.well-known/security.txt
+Preferred-Languages: en

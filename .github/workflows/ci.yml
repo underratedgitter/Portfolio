@@ -33,10 +33,16 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
+      - name: Test generated pages
+        run: node --test tests/*.test.mjs
+
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Deploy to VPS
+      - name: Test release switching
+        run: bash deploy/test-release.sh
+
+      - name: Deploy and verify release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -48,19 +54,28 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -avz --delete dist/ "$VPS_USER@$VPS_HOST:/var/www/portfolio/"
-
-      # rsync can succeed while the served site is broken, so fail the run if production is not up.
-      - name: Smoke-check production
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
+          remote="$VPS_USER@$VPS_HOST"
+          release_id="${GITHUB_SHA}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          releases=/var/www/portfolio-releases
+          root=/var/www/portfolio
+          remote_release() {
+            ssh -o BatchMode=yes "$remote" python3 - "$@" < deploy/release.py
+          }
+          printf '%s\n' "$GITHUB_SHA" > dist/deployment-id.txt
+          remote_release prepare "$root" "$releases" "$release_id"
+          rsync -az dist/ "$remote:$releases/$release_id/"
+          previous=$(remote_release activate "$root" "$releases" "$release_id")
           for attempt in 1 2 3 4 5; do
-            if curl -sf -o /dev/null https://thepatelsuraj.dev/; then
-              echo "Production is serving 200"
+            if curl -fsS --max-time 15 -o /dev/null https://thepatelsuraj.dev/ && \
+               deployed=$(curl -fsS --max-time 15 "https://thepatelsuraj.dev/deployment-id.txt?run=$GITHUB_RUN_ID") && \
+               [ "$deployed" = "$GITHUB_SHA" ]; then
+              echo "Production serves release $GITHUB_SHA"
               exit 0
             fi
-            echo "Attempt $attempt failed; retrying in 5s"
+            echo "Attempt $attempt failed; retrying in 5s" >&2
             sleep 5
           done
-          echo "Production did not return 200 after deploy" >&2
+          echo "Production verification failed; attempting rollback" >&2
+          remote_release rollback "$root" "$releases" "$release_id" "$previous" || \
+            echo "Rollback failed; inspect the VPS document-root symlink immediately" >&2
           exit 1

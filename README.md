@@ -23,13 +23,13 @@ npm run lint -- --deny-warnings   # how CI runs it
 ## Build
 
 ```bash
-npm run build   # tsc -b && vite build → dist/
+npm run build   # type-check, build and prerender → dist/
 npm run preview # preview the production build locally
 ```
 
 ## Deploy
 
-`dist/` is a static site, and deploys automatically: on every push to `main`, GitHub Actions (`.github/workflows/ci.yml`) runs `npm run lint -- --deny-warnings`, `npm run build`, an `npm audit --omit=dev --audit-level=high` check, then rsyncs `dist/` to the VPS at `/var/www/portfolio/`. That step needs four repository secrets: `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_USER` and `VPS_HOST`.
+`dist/` is a static site. On pushes to `main`, GitHub Actions (`.github/workflows/ci.yml`) checks the build and stages a release on the VPS before switching the document-root symlink. **The one-time migration in [deploy/atomic-deploy.md](deploy/atomic-deploy.md) must be completed before enabling this workflow**; until then, deployment fails safely. The workflow needs `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_USER` and `VPS_HOST` repository secrets.
 
 Because the output is plain static files, any static host also works:
 
@@ -37,10 +37,9 @@ Because the output is plain static files, any static host also works:
 - **Netlify**: drag-and-drop the `dist/` folder, or connect the repo (build command `npm run build`, publish directory `dist`)
 - **GitHub Pages**: push `dist/` to a `gh-pages` branch, or use the `gh-pages` npm package
 
-### After deploying
+The reference Nginx configuration in `deploy/nginx-portfolio.conf` serves the generated 404 page with a 404 status. It must be reviewed and installed separately on the VPS. The HTML résumé is generated at `/resume/` from `src/data/content.ts`.
 
-- In `index.html`, change `og:image` and `twitter:image` from `/og-image.png` to the full URL (e.g. `https://yourdomain.com/og-image.png`). LinkedIn and WhatsApp ignore relative image paths.
-- Add a `public/sitemap.xml` listing the live URL, and a `Sitemap: https://yourdomain.com/sitemap.xml` line to `public/robots.txt`.
+`.github/workflows/uptime.yml` checks the public homepage hourly and can also be run manually. Failure notifications depend on GitHub Actions notification settings; scheduled runs are not a substitute for a dedicated uptime service. Update the expiry in `public/.well-known/security.txt` before 4 December 2027.
 
 ## Notes
 
