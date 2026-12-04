@@ -37,13 +37,13 @@ export const experience = [
   },
 ];
 
-export const proofs = [
-  { claim: "Every automated fix is bounded, allowlisted, and needs a named human approver.", source: "Aegis" },
-  { claim: "Code goes from push to live in under five minutes, gated on the tests passing.", source: "D-Tech Solution Integrators" },
-  { claim: "Not one long-lived AWS key. CI plans every pull request through OIDC.", source: "Terraform AWS ECS Platform" },
-  { claim: "Two production systems, each deploy health-checked and rolled back automatically on failure.", source: "D-Tech Solution Integrators" },
+export const proofs: { claim: string; source: string; href?: string }[] = [
+  { claim: "Every automated fix is bounded, allowlisted, and needs a named human approver.", source: "Aegis", href: "https://github.com/underratedgitter/Aegis" },
+  { claim: "Code goes from push to live in under five minutes, gated on the tests passing.", source: "D-Tech Solution Integrators", href: "https://dtechindia.com" },
+  { claim: "Not one long-lived AWS key. CI plans every pull request through OIDC.", source: "Terraform AWS ECS Platform", href: "https://github.com/underratedgitter/terraform-aws-ecs-platform" },
+  { claim: "Two production systems, each deploy health-checked and rolled back automatically on failure.", source: "D-Tech Solution Integrators", href: "https://bccibharuch.in" },
   { claim: "25+ cloud labs and a 12-member team shipping 8 applications on GCP.", source: "GDSC, Cloud Event Manager" },
-  { claim: "A merged refactor to an agent-infrastructure project with 9.3k stars.", source: "Bindu, open source" },
+  { claim: "A merged refactor to an agent-infrastructure project with 9.3k stars.", source: "Bindu, open source", href: "https://github.com/GetBindu/Bindu" },
 ];
 
 export const projects = [
@@ -99,7 +99,7 @@ export const projects = [
     description:
       "Newsletters over your own SMTP with resumable sends and no tracking; non-root Docker image on GHCR.",
     details: [],
-    featured: true,
+    featured: false,
   },
   {
     id: "drift",
@@ -111,7 +111,7 @@ export const projects = [
     description:
       "P2P transfers over TLS with resume and BLAKE3 verification; macOS CI builds a universal DMG release.",
     details: [],
-    featured: true,
+    featured: false,
   },
 ];
 

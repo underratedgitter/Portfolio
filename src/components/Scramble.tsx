@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { animate, scrambleText } from "animejs";
 import { useReducedMotion } from "motion/react";
 
 type Trigger = "view" | "hover";
+
+const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%_/";
+const DURATION = 480;
 
 // Terminal-style decode for short mono labels. The label font is monospaced and uppercase,
 // so the scrambled glyphs never change the text's width.
@@ -15,12 +17,37 @@ export function Scramble({ text, trigger = "view", delay = 0 }: { text: string; 
     const el = ref.current;
     if (!el || reduceMotion) return;
 
-    let anim: ReturnType<typeof animate> | undefined;
+    let frame = 0;
+    let timer = 0;
+    let startedAt = 0;
+
+    const draw = (now: number) => {
+      if (startedAt === 0) startedAt = now;
+      const progress = Math.min(1, (now - startedAt) / DURATION);
+      const settled = Math.floor(progress * text.length);
+
+      let out = "";
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        // Spaces and punctuation hold their place; only letters and digits flicker.
+        out += i < settled || !/[A-Za-z0-9]/.test(char) ? char : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+      }
+      el.textContent = out;
+
+      if (progress < 1) {
+        frame = requestAnimationFrame(draw);
+      } else {
+        el.textContent = text;
+      }
+    };
+
     const run = (d: number) => {
-      anim?.revert();
-      anim = animate(el, {
-        innerHTML: scrambleText({ text, chars: "A-Z0-9#%_/", settleDuration: 260, revealRate: 45, delay: d }),
-      });
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      startedAt = 0;
+      timer = window.setTimeout(() => {
+        frame = requestAnimationFrame(draw);
+      }, d);
     };
 
     if (trigger === "hover") {
@@ -29,7 +56,9 @@ export function Scramble({ text, trigger = "view", delay = 0 }: { text: string; 
       host.addEventListener("pointerenter", onEnter);
       return () => {
         host.removeEventListener("pointerenter", onEnter);
-        anim?.revert();
+        cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+        el.textContent = text;
       };
     }
 
@@ -44,7 +73,9 @@ export function Scramble({ text, trigger = "view", delay = 0 }: { text: string; 
     observer.observe(el);
     return () => {
       observer.disconnect();
-      anim?.revert();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      el.textContent = text;
     };
   }, [text, trigger, delay, reduceMotion]);
 

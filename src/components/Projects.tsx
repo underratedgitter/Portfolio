@@ -115,25 +115,29 @@ export function Projects() {
         </Reveal>
       ))}
 
-      <div className="label relative px-4 py-3 text-white/50 sm:px-6">
-        Also built
-        <Rule />
-      </div>
-      {more.map((project) => (
-        <a
-          key={project.id}
-          href={project.href}
-          target="_blank"
-          rel="noreferrer"
-          className="group relative grid grid-cols-[3.5rem_1fr] items-baseline gap-x-4 px-4 py-5 transition-colors duration-300 hover:bg-white hover:text-black sm:grid-cols-[5rem_1fr_1fr_auto] sm:px-6"
-        >
-          <Rule />
-          <span className="label opacity-60">{project.year}</span>
-          <span className="display text-[2rem] leading-none">{project.name}</span>
-          <span className="col-start-2 mt-2 text-[15px] opacity-70 sm:col-start-3 sm:mt-0">{project.tagline}</span>
-          <span aria-hidden className="hidden text-xl transition-transform duration-300 group-hover:translate-x-1 sm:inline">↗</span>
-        </a>
-      ))}
+      {more.length > 0 && (
+        <>
+          <div className="label relative px-4 py-3 text-white/50 sm:px-6">
+            Also built
+            <Rule />
+          </div>
+          {more.map((project) => (
+            <a
+              key={project.id}
+              href={project.href}
+              target="_blank"
+              rel="noreferrer"
+              className="group relative grid grid-cols-[3.5rem_1fr] items-baseline gap-x-4 px-4 py-5 transition-colors duration-300 hover:bg-white hover:text-black sm:grid-cols-[5rem_1fr_1fr_auto] sm:px-6"
+            >
+              <Rule />
+              <span className="label opacity-60">{project.year}</span>
+              <span className="display text-[2rem] leading-none">{project.name}</span>
+              <span className="col-start-2 mt-2 text-[15px] opacity-70 sm:col-start-3 sm:mt-0">{project.tagline}</span>
+              <span aria-hidden className="hidden text-xl transition-transform duration-300 group-hover:translate-x-1 sm:inline">↗</span>
+            </a>
+          ))}
+        </>
+      )}
     </section>
   );
 }

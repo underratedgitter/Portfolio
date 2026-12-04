@@ -26,7 +26,7 @@ export function Footer() {
             </a>
           ))}
         </div>
-        <p className="label text-white/50">© {YEAR} · Bharuch, India</p>
+        <p className="label text-white/50">© {YEAR} · {profile.location}</p>
       </div>
     </footer>
   );

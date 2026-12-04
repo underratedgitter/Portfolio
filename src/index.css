@@ -117,3 +117,42 @@ body {
   outline: 1px solid #fff;
   outline-offset: 4px;
 }
+
+/* Plain black-on-white print, minus the chrome that only makes sense on screen. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    background: transparent !important;
+    color: #000 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  header,
+  footer,
+  .wordmark,
+  svg {
+    display: none !important;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9px;
+  }
+
+  section {
+    break-inside: avoid;
+  }
+}
