@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { projects } from "../data/content";
+import { projects, type Project } from "../data/content";
 import { LabelCell } from "./LabelCell";
 import { ProjectPlate } from "./ProjectPlate";
 import { Reveal } from "./Reveal";
 import { Rule } from "./Rule";
-
-type Project = (typeof projects)[number];
 
 // Plate share of the row and how far the copy drops, per row; cycles if there are more projects.
 const ROW_SHAPES = [
@@ -53,31 +51,44 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
           </a>
         </h3>
         <p className="display mt-3 text-[1.5rem] italic leading-[1.05] text-white/70">{project.tagline}</p>
+        {project.demo && (
+          <a href={project.demo} target="_blank" rel="noreferrer" className="label mt-4 self-start border-b border-white/40 pb-1 transition-colors hover:border-white">
+            Live demo ↗
+          </a>
+        )}
 
         <p className="mt-8 max-w-[54ch] text-[15px] leading-[1.55] text-white/85">{project.description}</p>
 
-        {project.details.length > 0 && (
-          // Always in the DOM so aria-controls has a real target; `hidden` only hides it.
-          <ul
-            id={`${project.id}-details`}
-            className={`mt-5 max-w-[54ch] space-y-3 border-l border-white/40 pl-4 text-[15px] leading-[1.55] text-white/70${open ? "" : " hidden"}`}
-          >
-            {project.details.map((d) => (
-              <li key={d}>{d}</li>
+        {/* Always in the DOM so aria-controls has a real target; `hidden` only hides it. */}
+        <div
+          id={`${project.id}-how`}
+          className={`mt-5 max-w-[54ch] border-l border-white/40 pl-4 text-[15px] leading-[1.55] text-white/70${open ? "" : " hidden"}`}
+        >
+          <ol className="space-y-3">
+            {project.how.map((step, i) => (
+              <li key={step} className="grid grid-cols-[2.25rem_1fr]">
+                <span className="label pt-[3px] text-white/45">{String(i + 1).padStart(2, "0")}</span>
+                <span>{step}</span>
+              </li>
             ))}
-          </ul>
-        )}
-        {project.details.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls={`${project.id}-details`}
-            className="label mt-5 self-start border-b border-white/40 pb-1 transition-colors hover:border-white"
-          >
-            {open ? "− Less" : "+ More detail"}
-          </button>
-        )}
+          </ol>
+          {project.details.length > 0 && (
+            <ul className="mt-4 space-y-3 border-t border-white/20 pt-4">
+              {project.details.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={`${project.id}-how`}
+          className="label mt-5 self-start border-b border-white/40 pb-1 transition-colors hover:border-white"
+        >
+          {open ? "− Less" : "+ How it works"}
+        </button>
 
         <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 pt-10">
           {project.stack.map((tech) => (
@@ -122,19 +133,32 @@ export function Projects() {
             <Rule />
           </div>
           {more.map((project) => (
-            <a
+            <article
               key={project.id}
-              href={project.href}
-              target="_blank"
-              rel="noreferrer"
-              className="group relative grid grid-cols-[3.5rem_1fr] items-baseline gap-x-4 px-4 py-5 transition-colors duration-300 hover:bg-white hover:text-black sm:grid-cols-[5rem_1fr_1fr_auto] sm:px-6"
+              className="relative grid grid-cols-[3.5rem_1fr] items-baseline gap-x-4 px-4 py-5 sm:grid-cols-[5rem_1fr_1.4fr_11rem] sm:px-6"
             >
               <Rule />
               <span className="label opacity-60">{project.year}</span>
-              <span className="display text-[2rem] leading-none">{project.name}</span>
-              <span className="col-start-2 mt-2 text-[15px] opacity-70 sm:col-start-3 sm:mt-0">{project.tagline}</span>
-              <span aria-hidden className="hidden text-xl transition-transform duration-300 group-hover:translate-x-1 sm:inline">↗</span>
-            </a>
+              <h3 className="display text-[2rem] leading-none">
+                <a href={project.href} target="_blank" rel="noreferrer" className="hover:underline hover:decoration-1 hover:underline-offset-4">
+                  {project.name}
+                </a>
+              </h3>
+              <div className="col-start-2 mt-2 sm:col-start-3 sm:mt-0">
+                <p className="text-[15px] text-white/70">{project.tagline}</p>
+                <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.55] text-white/55">{project.how.join(" ")}</p>
+              </div>
+              <div className="col-start-2 mt-3 flex gap-5 sm:col-start-4 sm:mt-0 sm:justify-end">
+                <a href={project.href} target="_blank" rel="noreferrer" className="label border-b border-white/40 pb-1 transition-colors hover:border-white">
+                  Code ↗
+                </a>
+                {project.demo && (
+                  <a href={project.demo} target="_blank" rel="noreferrer" className="label border-b border-white/40 pb-1 transition-colors hover:border-white">
+                    Live demo ↗
+                  </a>
+                )}
+              </div>
+            </article>
           ))}
         </>
       )}

@@ -52,7 +52,7 @@ export function ResumePage() {
         </section>
         <section aria-labelledby="projects">
           <h2 id="projects">Selected projects</h2>
-          {projects.map((project) => (
+          {projects.filter((project) => project.featured).map((project) => (
             <article key={project.id}>
               <h3><a href={project.href}>{project.name}</a></h3>
               <p className="meta">{project.tagline} · {project.stack.join(" · ")}</p>
