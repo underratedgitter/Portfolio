@@ -56,8 +56,12 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
 
         <p className="mt-8 max-w-[54ch] text-[15px] leading-[1.55] text-white/85">{project.description}</p>
 
-        {open && (
-          <ul id={`${project.id}-details`} className="mt-5 max-w-[54ch] space-y-3 border-l border-white/40 pl-4 text-[15px] leading-[1.55] text-white/70">
+        {project.details.length > 0 && (
+          // Always in the DOM so aria-controls has a real target; `hidden` only hides it.
+          <ul
+            id={`${project.id}-details`}
+            className={`mt-5 max-w-[54ch] space-y-3 border-l border-white/40 pl-4 text-[15px] leading-[1.55] text-white/70${open ? "" : " hidden"}`}
+          >
             {project.details.map((d) => (
               <li key={d}>{d}</li>
             ))}

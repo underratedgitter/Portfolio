@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { profile } from "../data/content";
 import { Scramble } from "./Scramble";
 
@@ -12,18 +13,22 @@ export function NavBar() {
   // Solid rather than a translucent backdrop-blur: the blur re-rendered the full-width strip on every
   // scroll frame, which dropped frames on Retina screens with integrated graphics. On this all-black
   // site it looks the same.
+  const [open, setOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-50 border-b border-white bg-black">
       <div className="flex items-center justify-between px-4 py-3 sm:px-6">
         <a href="#top" className="display text-[1.35rem] leading-none transition-opacity duration-200 hover:opacity-60">
           Suraj <em>Patel</em>
         </a>
-        <nav className="flex items-center gap-5 sm:gap-7">
+
+        {/* Full nav from `sm` up; below that the toggle reveals the same links stacked. */}
+        <nav aria-label="Primary" className="hidden items-center gap-5 sm:flex sm:gap-7">
           {LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className={`label transition-opacity duration-200 hover:opacity-50 ${link.href === "#experience" ? "hidden sm:inline" : ""}`}
+              className="label block py-2 transition-opacity duration-200 hover:opacity-50"
             >
               <Scramble text={link.label} trigger="hover" />
             </a>
@@ -32,12 +37,49 @@ export function NavBar() {
             href={profile.resume}
             target="_blank"
             rel="noreferrer"
-            className="label hidden transition-opacity duration-200 hover:opacity-50 sm:inline"
+            className="label block py-2 transition-opacity duration-200 hover:opacity-50"
           >
             <Scramble text="Résumé" trigger="hover" /> <span aria-hidden>↗</span>
           </a>
         </nav>
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          className="label min-h-11 min-w-11 px-2 py-3 text-right transition-opacity duration-200 hover:opacity-50 sm:hidden"
+        >
+          {open ? "Close" : "Menu"}
+        </button>
       </div>
+
+      <nav
+        id="mobile-menu"
+        aria-label="Primary"
+        className={`${open ? "flex" : "hidden"} flex-col border-t border-white sm:hidden`}
+      >
+        {LINKS.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            onClick={() => setOpen(false)}
+            className="label flex min-h-11 items-center justify-between border-b border-white/20 px-4 py-4 transition-colors duration-200 hover:bg-white hover:text-black"
+          >
+            {link.label}
+            <span aria-hidden>→</span>
+          </a>
+        ))}
+        <a
+          href={profile.resume}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => setOpen(false)}
+          className="label flex min-h-11 items-center justify-between px-4 py-4 transition-colors duration-200 hover:bg-white hover:text-black"
+        >
+          Résumé <span aria-hidden>↗</span>
+        </a>
+      </nav>
     </header>
   );
 }
