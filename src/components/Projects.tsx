@@ -34,7 +34,7 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
         <Rule className="md:hidden" />
         <Rule side={flip ? "left" : "right"} className="hidden md:block" />
         <div className="overflow-hidden transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]">
-          <ProjectPlate id={project.id} />
+          <ProjectPlate id={project.id} title={project.name} />
         </div>
       </a>
 

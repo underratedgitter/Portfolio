@@ -337,7 +337,21 @@ const PLATES: Record<string, () => ReactNode> = {
   rag: RagPlate,
 };
 
-export function ProjectPlate({ id }: { id: string }) {
+function FallbackPlate({ title }: { title: string }) {
+  return (
+    <Frame id="fallback" fig="Fig. —" title={title}>
+      <Headline x={320} y={220} anchor="middle" s={0}>
+        {title}
+      </Headline>
+      <Note x={320} y={262} anchor="middle" s={1}>
+        architecture plate pending
+      </Note>
+    </Frame>
+  );
+}
+
+export function ProjectPlate({ id, title }: { id: string; title?: string }) {
   const Plate = PLATES[id];
-  return Plate ? <Plate /> : null;
+  if (Plate) return <Plate />;
+  return <FallbackPlate title={title ?? id} />;
 }
