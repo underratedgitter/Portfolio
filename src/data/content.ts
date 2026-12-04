@@ -14,7 +14,18 @@ export const profile = {
   ],
 };
 
-export const experience = [
+export const experience: {
+  id: string;
+  range: string;
+  role: string;
+  org: string;
+  location: string;
+  status: "current" | "complete";
+  /** One-sentence summary of the role. */
+  description: string;
+  /** What was shipped, one achievement per item. */
+  highlights: string[];
+}[] = [
   {
     id: "dtech",
     range: "Aug 2026 — present",
@@ -23,7 +34,14 @@ export const experience = [
     location: "Bharuch, India",
     status: "current",
     description:
-      "Platform owner for two production systems, dtechindia.com and bccibharuch.in (the BCCI membership portal), across infrastructure, delivery, security, and data protection. Re-platformed D-Tech from Vercel serverless to a containerised Node.js service behind Nginx on a self-managed Ubuntu VPS, running as a non-root, read-only container. Built GitHub Actions CI/CD with test and CSP gates, container smoke tests, and digest-pinned images; health-checked rollouts auto-roll back on failure, deployed with a least-privilege deploy key. Implemented nightly AES-256 encrypted off-site backups with scripted restore. Enforced a security baseline: hash-based CSP, HttpOnly/SameSite=Strict sessions, rate limiting, file-signature validation, and HMAC-signed expiring URLs. Architected BCCI for portability (Vercel or Docker, Redis or Postgres) with 675+ automated tests gating CI, shipping the full membership lifecycle: OTP auth, document intake, approval workflow, QR credentials, renewals, and event ticketing.",
+      "Platform owner for two production systems, dtechindia.com and bccibharuch.in (the BCCI membership portal), across infrastructure, delivery, security, and data protection.",
+    highlights: [
+      "Re-platformed D-Tech from Vercel serverless to a containerised Node.js service behind Nginx on a self-managed Ubuntu VPS, running as a non-root, read-only container.",
+      "Built GitHub Actions CI/CD with test and CSP gates, container smoke tests, and digest-pinned images; health-checked rollouts auto-roll back on failure, deployed with a least-privilege deploy key.",
+      "Implemented nightly AES-256 encrypted off-site backups with scripted restore.",
+      "Enforced a security baseline: hash-based CSP, HttpOnly/SameSite=Strict sessions, rate limiting, file-signature validation, and HMAC-signed expiring URLs.",
+      "Architected BCCI for portability (Vercel or Docker, Redis or Postgres) with 675+ automated tests gating CI, shipping the full membership lifecycle: OTP auth, document intake, approval workflow, QR credentials, renewals, and event ticketing.",
+    ],
   },
   {
     id: "gdsc",
@@ -34,6 +52,7 @@ export const experience = [
     status: "complete",
     description:
       "Ran 25+ hands-on GCP labs and mentored a 12-member team that deployed 8 applications on GCP.",
+    highlights: [],
   },
 ];
 

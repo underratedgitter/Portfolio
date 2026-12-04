@@ -19,7 +19,7 @@ export function NavBar() {
     <header className="sticky top-0 z-50 border-b border-white bg-black">
       <div className="flex items-center justify-between px-4 py-3 sm:px-6">
         <a href="#top" className="display text-[1.35rem] leading-none transition-opacity duration-200 hover:opacity-60">
-          Suraj <em>Patel</em>
+          Suraj Patel
         </a>
 
         {/* Full nav from `sm` up; below that the toggle reveals the same links stacked. */}
@@ -67,7 +67,6 @@ export function NavBar() {
             className="label flex min-h-11 items-center justify-between border-b border-white/20 px-4 py-4 transition-colors duration-200 hover:bg-white hover:text-black"
           >
             {link.label}
-            <span aria-hidden>→</span>
           </a>
         ))}
         <a

@@ -6,17 +6,7 @@ import { Rule } from "./Rule";
 export function Experience() {
   return (
     <section>
-      <LabelCell
-        id="experience"
-        index="02"
-        align="indent"
-        note="2023 — now"
-        title={
-          <>
-            Where I&rsquo;ve <em>been</em>
-          </>
-        }
-      />
+      <LabelCell id="experience" align="indent" note="2023 to now" title="Experience" />
       {experience.map((item) => (
         <Reveal
           key={item.id}
@@ -30,10 +20,19 @@ export function Experience() {
           <div>
             <h3 className="display text-[2.1rem] leading-[0.98] sm:text-[2.5rem]">{item.role}</h3>
             <p className="label mt-3 text-white/50">
-              {item.org} · {item.location}
+              {item.org}, {item.location}
             </p>
           </div>
-          <p className="max-w-[58ch] text-[15px] leading-[1.55] text-white/80">{item.description}</p>
+          <div className="max-w-[60ch] text-[15px] leading-[1.55]">
+            <p className="text-white/85">{item.description}</p>
+            {item.highlights.length > 0 && (
+              <ul className="mt-4 list-disc space-y-2.5 pl-4 text-white/70 marker:text-white/35">
+                {item.highlights.map((highlight) => (
+                  <li key={highlight}>{highlight}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         </Reveal>
       ))}
     </section>

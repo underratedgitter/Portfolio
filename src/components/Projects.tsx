@@ -37,10 +37,7 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
       </a>
 
       <div className={`flex flex-col px-4 pb-6 pt-4 sm:px-6 ${shape.drop} ${flip ? "md:order-1" : ""}`}>
-        <div className="flex items-center justify-between">
-          <span className="label text-white/50">{String(index + 1).padStart(2, "0")} / Case</span>
-          <span className="label text-white/50">{project.year}</span>
-        </div>
+        <span className="label text-white/50">{project.year}</span>
 
         <h3 className="display mt-10 text-[2.9rem] sm:text-[3.6rem]">
           <a href={project.href} target="_blank" rel="noreferrer">
@@ -87,7 +84,7 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
           aria-controls={`${project.id}-how`}
           className="label mt-5 self-start border-b border-white/40 pb-1 transition-colors hover:border-white"
         >
-          {open ? "− Less" : "+ How it works"}
+          {open ? "− Hide steps" : "+ How it works"}
         </button>
 
         <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 pt-10">
@@ -108,17 +105,7 @@ export function Projects() {
 
   return (
     <section>
-      <LabelCell
-        id="work"
-        index="01"
-        align="end"
-        note={`${featured.length} case studies · ${more.length} more`}
-        title={
-          <>
-            Selected <em>work</em>
-          </>
-        }
-      />
+      <LabelCell id="work" align="end" note={`${featured.length} case studies, ${more.length} smaller builds`} title="Selected work" />
 
       {featured.map((project, i) => (
         <Reveal key={project.id}>

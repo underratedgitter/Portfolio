@@ -17,12 +17,12 @@
   --font-mono: "Geist Mono", ui-monospace, monospace;
 }
 
+/* Small data text: set in sentence case, so it reads as information rather than chrome. */
 @utility label {
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.2;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0;
   font-feature-settings: "tnum" 1;
 }
 

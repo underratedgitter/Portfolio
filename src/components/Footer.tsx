@@ -26,7 +26,7 @@ export function Footer() {
             </a>
           ))}
         </div>
-        <p className="label text-white/50" suppressHydrationWarning>© {YEAR} · {profile.location}</p>
+        <p className="label text-white/50" suppressHydrationWarning>© {YEAR} Suraj Patel</p>
       </div>
     </footer>
   );

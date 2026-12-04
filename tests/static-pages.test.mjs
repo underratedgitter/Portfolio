@@ -11,6 +11,13 @@ test('HTML résumé is readable without JavaScript and links to the PDF', async 
   assert.doesNotMatch(html, /<script\b/i);
 });
 
+test('the current role is listed as scannable highlights on the résumé and homepage', async () => {
+  for (const path of ['dist/resume/index.html', 'dist/index.html']) {
+    const html = await readFile(path, 'utf8');
+    assert.match(html, /<li[^>]*>Implemented nightly AES-256 encrypted off-site backups with scripted restore\.<\/li>/, path);
+  }
+});
+
 test('404 page offers a way home without JavaScript', async () => {
   const html = await readFile('dist/404.html', 'utf8');
   assert.match(html, /<h1[^>]*>Page not found<\/h1>/);

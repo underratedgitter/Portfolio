@@ -16,11 +16,11 @@ const CURRENT_ORG = experience.find((item) => item.status === "current")?.org ??
 const EASE: Easing = [0.16, 1, 0.3, 1];
 
 const INDEX = [
-  { n: "01", label: "Selected work", href: "#work" },
-  { n: "02", label: "Experience", href: "#experience" },
-  { n: "03", label: "Toolkit", href: "#toolkit" },
-  { n: "04", label: "About", href: "#about" },
-  { n: "05", label: "Contact", href: "#contact" },
+  { label: "Selected work", href: "#work" },
+  { label: "Experience", href: "#experience" },
+  { label: "Toolkit", href: "#toolkit" },
+  { label: "About", href: "#about" },
+  { label: "Contact", href: "#contact" },
 ];
 
 function formatIST(date: Date) {
@@ -66,7 +66,7 @@ export function Hero() {
     reduceMotion ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 1, delay, ease: EASE } };
 
   const meta = [
-    { k: "Discipline", v: "DevOps · Cloud · SRE" },
+    { k: "Discipline", v: "DevOps, cloud, SRE" },
     { k: "Currently", v: CURRENT_ORG },
     { k: "Based in", v: profile.location },
     { k: "Local time", v: <LocalTime /> },
@@ -104,8 +104,7 @@ export function Hero() {
 
           <m.div {...fade(0.45)} className="label relative mt-6 flex items-center justify-between pb-4 pt-3 text-white/55 sm:mt-8">
             <Rule side="top" soft />
-            <span suppressHydrationWarning>Portfolio · {YEAR}</span>
-            <span className="hidden sm:inline">Pipelines · Telemetry · Reliability</span>
+            <span suppressHydrationWarning>Portfolio {YEAR}</span>
             <a href="#work" className="transition-opacity duration-200 hover:opacity-50">
               Scroll <span aria-hidden>↓</span>
             </a>
@@ -118,8 +117,7 @@ export function Hero() {
         <m.div {...fade(0.55)} className="relative px-4 pb-10 pt-6 sm:px-6 lg:col-span-8">
           <Rule className="lg:hidden" />
           <Rule side="right" className="hidden lg:block" />
-          <p className="label text-white/50">Statement</p>
-          <p className="display mt-5 max-w-[20ch] text-[2.4rem] leading-[0.98] sm:text-[3.4rem]">
+          <p className="display max-w-[20ch] text-[2.4rem] leading-[0.98] sm:text-[3.4rem]">
             I build the <em>pipelines</em> that ship code, the <em>telemetry</em> that says it broke, and the <em>systems</em> that work out why.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -132,23 +130,15 @@ export function Hero() {
           </div>
         </m.div>
 
-        <m.nav {...fade(0.7)} aria-label="Sections" className="flex flex-col lg:col-span-4">
-          <p className="label relative px-4 py-3 text-white/50 sm:px-6">
-            Index
-            <Rule />
-          </p>
+        <m.nav {...fade(0.7)} aria-label="Sections" className="hidden flex-col lg:col-span-4 lg:flex">
           {INDEX.map((item, i) => (
             <a
-              key={item.n}
+              key={item.href}
               href={item.href}
-              className="group relative flex flex-1 items-center justify-between px-4 py-4 transition-colors duration-300 hover:bg-white hover:text-black sm:px-6"
+              className="relative flex flex-1 items-center px-4 py-4 transition-colors duration-300 hover:bg-white hover:text-black sm:px-6"
             >
               {i < INDEX.length - 1 && <Rule />}
-              <span className="flex items-baseline gap-5">
-                <span className="label opacity-50">{item.n}</span>
-                <span className="display text-[2rem] leading-none sm:text-[2.4rem]">{item.label}</span>
-              </span>
-              <span aria-hidden className="text-xl transition-transform duration-300 group-hover:translate-x-1">→</span>
+              <span className="display text-[2rem] leading-none sm:text-[2.4rem]">{item.label}</span>
             </a>
           ))}
         </m.nav>

@@ -39,13 +39,9 @@ export function Contact() {
   return (
     <section id="contact" className="relative scroll-mt-14">
       <Rule />
-      <div className="flex items-start justify-between px-4 pt-4 sm:px-6">
-        <span className="label text-white/50">(05)</span>
-        <span className="label text-white/50">Say hello</span>
-      </div>
-      <Reveal className="grid px-4 pb-24 pt-20 sm:px-6 sm:pb-36 sm:pt-28 lg:grid-cols-12">
+      <Reveal className="grid px-4 pb-24 pt-16 sm:px-6 sm:pb-32 sm:pt-24 lg:grid-cols-12">
         <h2 className="display max-w-[12ch] text-[4rem] leading-[0.88] sm:text-[8rem] lg:col-span-9">
-          Let&rsquo;s build something <em>reliable.</em>
+          Let&rsquo;s build something reliable.
         </h2>
         <div className="mt-10 lg:col-span-5 lg:col-start-8 lg:mt-16">
           <p className="max-w-[40ch] text-[15px] leading-[1.6] text-white/70">

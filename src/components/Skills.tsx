@@ -14,26 +14,16 @@ const ENDS_ROW = SPANS.map((_, i) => SPANS.slice(0, i + 1).reduce((sum, span) =>
 export function Skills() {
   return (
     <section>
-      <LabelCell
-        id="toolkit"
-        index="03"
-        note={`${skillGroups.length} disciplines`}
-        title={
-          <>
-            The <em>toolkit</em>
-          </>
-        }
-      />
+      <LabelCell id="toolkit" title="Toolkit" />
       <div className="grid sm:grid-cols-2 lg:grid-cols-12">
         {skillGroups.map((group, i) => (
-          <Reveal key={group.title} className={`relative px-4 pb-8 pt-4 sm:px-6 ${LG_SPAN[SPANS[i % SPANS.length]]}`}>
+          <Reveal key={group.title} className={`relative px-4 pb-7 pt-4 sm:px-6 ${LG_SPAN[SPANS[i % SPANS.length]]}`}>
             <Rule />
             <Rule
               side="right"
               className={`hidden ${i % 2 === 0 ? "sm:block" : "sm:hidden"} ${ENDS_ROW[i % SPANS.length] ? "lg:hidden" : "lg:block"}`}
             />
-            <p className="label text-white/55">{String(i + 1).padStart(2, "0")}</p>
-            <h3 className="display mt-8 text-[2rem] leading-none">{group.title}</h3>
+            <h3 className="display pt-2 text-[2rem] leading-none">{group.title}</h3>
             <ul className="mt-5 flex flex-wrap gap-x-3 gap-y-1.5">
               {group.items.map((item) => (
                 <li key={item} className="text-[14px] leading-snug text-white/70">
