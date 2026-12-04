@@ -94,7 +94,7 @@ export const projects = [
     name: "Mailroom",
     year: "2026",
     tagline: "Self-hosted newsletters",
-    href: "https://github.com/underratedgitter/Mailroom",
+    href: "https://github.com/underratedgitter/Mailroom-",
     stack: ["Node.js", "Docker", "GHCR", "SMTP"],
     description:
       "Newsletters over your own SMTP with resumable sends and no tracking; non-root Docker image on GHCR.",
