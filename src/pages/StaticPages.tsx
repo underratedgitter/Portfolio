@@ -47,6 +47,11 @@ export function ResumePage() {
               <h3>{entry.role}</h3>
               <p className="meta">{entry.org} · {entry.location} · {entry.range}</p>
               <p>{entry.description}</p>
+              {entry.highlights.length > 0 && (
+                <ul>
+                  {entry.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+                </ul>
+              )}
             </article>
           ))}
         </section>

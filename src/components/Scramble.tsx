@@ -3,11 +3,12 @@ import { useReducedMotion } from "../useReducedMotion";
 
 type Trigger = "view" | "hover";
 
-const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%_/";
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%_/";
+const LOWER = "abcdefghijklmnopqrstuvwxyz0123456789#%_/";
 const DURATION = 480;
 
-// Terminal-style decode for short mono labels. The label font is monospaced and uppercase,
-// so the scrambled glyphs never change the text's width.
+// Terminal-style decode for short mono labels. The label font is monospaced, so the scrambled
+// glyphs never change the text's width; each glyph keeps the case of the letter it stands in for.
 // "view" decodes once when the text scrolls into sight; "hover" re-decodes whenever the nearest link is hovered.
 export function Scramble({ text, trigger = "view", delay = 0 }: { text: string; trigger?: Trigger; delay?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -30,7 +31,8 @@ export function Scramble({ text, trigger = "view", delay = 0 }: { text: string; 
       for (let i = 0; i < text.length; i++) {
         const char = text[i];
         // Spaces and punctuation hold their place; only letters and digits flicker.
-        out += i < settled || !/[A-Za-z0-9]/.test(char) ? char : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        const glyphs = char === char.toLowerCase() ? LOWER : UPPER;
+        out += i < settled || !/[A-Za-z0-9]/.test(char) ? char : glyphs[Math.floor(Math.random() * glyphs.length)];
       }
       el.textContent = out;
 

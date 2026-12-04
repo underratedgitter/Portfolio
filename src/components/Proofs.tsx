@@ -9,31 +9,20 @@ const SPANS = ["md:col-span-7 lg:col-span-8", "md:col-span-5 lg:col-span-4", "md
 export function Proofs() {
   return (
     <section>
-      <LabelCell
-        index="00"
-        note={`${proofs.length} receipts`}
-        title={
-          <>
-            What the work <em>shows</em>
-          </>
-        }
-      />
+      <LabelCell note={`${proofs.length} receipts`} title="What the work shows" />
       <div className="grid md:grid-cols-12">
         {proofs.map((proof, i) => {
           const body = (
             <>
               <p className="display max-w-[22ch] text-[2rem] leading-[1] sm:text-[2.35rem]">{proof.claim}</p>
-              <div className="flex items-center justify-between gap-4">
-                <p className="label text-white/60">
-                  {proof.source}
-                  {proof.href && (
-                    <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">
-                      {" "}↗
-                    </span>
-                  )}
-                </p>
-                <p className="label text-white/50">{String(i + 1).padStart(2, "0")}</p>
-              </div>
+              <p className="label text-white/60">
+                {proof.source}
+                {proof.href && (
+                  <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">
+                    {" "}↗
+                  </span>
+                )}
+              </p>
             </>
           );
 
