@@ -94,16 +94,11 @@ export function Hero() {
             Open to DevOps, cloud &amp; SRE roles
           </m.p>
 
-          <div className="@container mt-6 sm:mt-8">
-            <h1 className="hero-type whitespace-nowrap text-[min(calc(100cqw/5.9),18svh)]">
-              <MaskedLine delay={0.15} tracking="0em">
-                Suraj
-              </MaskedLine>
-              <MaskedLine delay={0.28} tracking="0em" className="-mt-[0.26em] text-right">
-                Patel
-              </MaskedLine>
-            </h1>
-          </div>
+          <h1 className="hero-type mt-6 whitespace-nowrap text-right text-[2.25rem] leading-none sm:mt-8 sm:text-[4.5rem]">
+            <MaskedLine delay={0.15} tracking="0em">
+              Suraj Patel
+            </MaskedLine>
+          </h1>
 
           <m.div {...fade(0.45)} className="label relative mt-6 flex items-center justify-between pb-4 pt-3 text-white/55 sm:mt-8">
             <Rule side="top" soft />
