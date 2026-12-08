@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -24,4 +24,24 @@ test('every project is listed, every case study has its own diagram and steps', 
   assert.equal(html.match(/How it works/g)?.length, 6)
   assert.ok(html.includes('href="https://underratedgitter.github.io/Meridian-Chronometer/"'))
   assert.ok(html.includes('href="https://underratedgitter.github.io/Event-Horizon/"'))
+})
+
+test('reduced-motion visitors see the hero at once, before and during hydration', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  // The decorative SVG graphic runs its own animations, so only the hero's own markup is checked.
+  const hero = (html.match(/<section id="top"[\s\S]*?<\/section>/)?.[0] ?? '').replace(/<svg[\s\S]*?<\/svg>/g, '')
+  const hidden = [...hero.matchAll(/<[a-z]+\b[^>]*\bstyle="[^"]*(?:opacity:\s*0|translateY\(110%\))[^"]*"[^>]*>/g)].map(([tag]) => tag)
+  assert.ok(hidden.length > 0, 'the hero should prerender its entry animations hidden')
+  for (const tag of hidden) assert.match(tag, /class="[^"]*\bmotion-entry\b/, tag)
+
+  const assets = new URL('../dist/assets/', import.meta.url)
+  const [name] = (await readdir(assets)).filter((file) => file.endsWith('.css'))
+  const css = await readFile(new URL(name, assets), 'utf8')
+  const rule = css.indexOf('.motion-entry')
+  assert.ok(rule > -1, '.motion-entry is not styled')
+  const media = css.lastIndexOf('@media', rule)
+  const between = css.slice(media, rule)
+  assert.match(between, /^@media\s*\(prefers-reduced-motion:\s*reduce\)/)
+  assert.equal(between.split('{').length - between.split('}').length, 1, 'rule is not directly inside the media query')
+  assert.match(css.slice(rule, css.indexOf('}', rule)), /opacity:\s*1\s*!important[^}]*transform:\s*none\s*!important/)
 })

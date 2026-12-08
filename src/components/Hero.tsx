@@ -15,6 +15,10 @@ const CURRENT_ORG = experience.find((item) => item.status === "current")?.org ??
 
 const EASE: Easing = [0.16, 1, 0.3, 1];
 
+// Marks elements that prerender hidden for an entry animation; index.css shows them at once for reduced-motion visitors.
+// The hook can't do this itself: it reports "no preference" until after hydration, so the first paint would stay hidden.
+const ENTRY = "motion-entry";
+
 const INDEX = [
   { label: "Selected work", href: "#work" },
   { label: "Experience", href: "#experience" },
@@ -48,7 +52,7 @@ function MaskedLine({ children, delay, className = "", tracking }: { children: s
   return (
     <span className={`block overflow-hidden leading-[1] ${className}`}>
       <m.span
-        className="inline-block"
+        className={`inline-block ${ENTRY}`}
         style={{ letterSpacing: tracking }}
         initial={reduceMotion ? false : { y: "110%" }}
         animate={{ y: "0%" }}
@@ -74,7 +78,7 @@ export function Hero() {
 
   return (
     <section id="top" className="relative overflow-hidden">
-      <m.dl {...fade(0.1)} className="relative grid grid-cols-2 md:grid-cols-[1fr_1.6fr_1.15fr_0.75fr]">
+      <m.dl {...fade(0.1)} className={`${ENTRY} relative grid grid-cols-2 md:grid-cols-[1fr_1.6fr_1.15fr_0.75fr]`}>
         {meta.map((m, i) => (
           <div key={m.k} className="relative px-4 py-3 sm:px-6">
             {i !== 3 && <Rule side="right" className={i === 1 ? "hidden md:block" : ""} />}
@@ -91,7 +95,7 @@ export function Hero() {
         <SystemGraphic className="pointer-events-none absolute inset-0 h-full w-full text-white opacity-45 will-change-transform [mask-composite:intersect] [mask-image:linear-gradient(to_left,#000_28%,transparent_62%),linear-gradient(to_bottom,#000_55%,transparent_80%)]" />
 
         <div className="relative px-4 pt-10 sm:px-6 sm:pt-14">
-          <m.p {...fade(0.2)} className="label -ml-2 inline-flex items-center gap-2 bg-black px-2 py-1.5 text-white/70">
+          <m.p {...fade(0.2)} className={`${ENTRY} label -ml-2 inline-flex items-center gap-2 bg-black px-2 py-1.5 text-white/70`}>
             <span className="h-1.5 w-1.5 rounded-full bg-white" />
             Open to DevOps, cloud &amp; SRE roles
           </m.p>
@@ -102,7 +106,7 @@ export function Hero() {
             </MaskedLine>
           </h1>
 
-          <m.div {...fade(0.45)} className="label relative mt-6 flex items-center justify-between pb-4 pt-3 text-white/55 sm:mt-8">
+          <m.div {...fade(0.45)} className={`${ENTRY} label relative mt-6 flex items-center justify-between pb-4 pt-3 text-white/55 sm:mt-8`}>
             <Rule side="top" soft />
             <span suppressHydrationWarning>Portfolio {YEAR}</span>
             <a href="#work" className="transition-opacity duration-200 hover:opacity-50">
@@ -114,7 +118,7 @@ export function Hero() {
 
       <div className="relative grid bg-black lg:grid-cols-12">
         <Rule side="top" />
-        <m.div {...fade(0.55)} className="relative px-4 pb-10 pt-6 sm:px-6 lg:col-span-8">
+        <m.div {...fade(0.55)} className={`${ENTRY} relative px-4 pb-10 pt-6 sm:px-6 lg:col-span-8`}>
           <Rule className="lg:hidden" />
           <Rule side="right" className="hidden lg:block" />
           <p className="display max-w-[20ch] text-[2.4rem] leading-[0.98] sm:text-[3.4rem]">
@@ -130,7 +134,7 @@ export function Hero() {
           </div>
         </m.div>
 
-        <m.nav {...fade(0.7)} aria-label="Sections" className="hidden flex-col lg:col-span-4 lg:flex">
+        <m.nav {...fade(0.7)} aria-label="Sections" className={`${ENTRY} hidden flex-col lg:col-span-4 lg:flex`}>
           {INDEX.map((item, i) => (
             <a
               key={item.href}
