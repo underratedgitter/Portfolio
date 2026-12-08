@@ -29,7 +29,7 @@ npm run preview # preview the production build locally
 
 ## Deploy
 
-`dist/` is a static site. On pushes to `main`, GitHub Actions (`.github/workflows/ci.yml`) checks the build and stages a release on the VPS before switching the `/var/www/portfolio/current` symlink that Nginx serves. **The one-time migration in [deploy/atomic-deploy.md](deploy/atomic-deploy.md) must be completed before enabling this workflow**; until then, deployment fails safely. The workflow needs `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_USER` and `VPS_HOST` repository secrets.
+`dist/` is a static site. On pushes to `main`, GitHub Actions (`.github/workflows/ci.yml`) checks the build and stages a release on the VPS before switching the `/var/www/portfolio/current` symlink that Nginx serves. **The one-time migration in [deploy/atomic-deploy.md](deploy/atomic-deploy.md) must be completed before enabling this workflow**; until then, deployment fails safely. The deploy runs as its own job in the `production` GitHub environment, using the build artifact from the earlier job; add required reviewers to that environment in the repository settings to gate it. The workflow needs `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_USER` and `VPS_HOST` secrets (repository or `production` environment).
 
 Because the output is plain static files, any static host also works:
 
