@@ -37,7 +37,7 @@ Because the output is plain static files, any static host also works:
 - **Netlify**: drag-and-drop the `dist/` folder, or connect the repo (build command `npm run build`, publish directory `dist`)
 - **GitHub Pages**: push `dist/` to a `gh-pages` branch, or use the `gh-pages` npm package
 
-The reference Nginx configuration in `deploy/nginx-portfolio.conf` serves the generated 404 page with a 404 status. It must be reviewed and installed separately on the VPS. The HTML résumé is generated at `/resume/` from `src/data/content.ts`.
+The reference Nginx configuration in `deploy/nginx-portfolio.conf` serves the generated 404 page with a 404 status. It must be reviewed and installed separately on the VPS. The HTML résumé at `/resume/`, the homepage JSON-LD and `sitemap.xml` are generated at build time from `src/data/content.ts` (`scripts/seo.mjs`), so there is no hand-edited sitemap.
 
 `.github/workflows/uptime.yml` checks the public homepage hourly and can also be run manually. Failure notifications depend on GitHub Actions notification settings; scheduled runs are not a substitute for a dedicated uptime service. Update the expiry in `public/.well-known/security.txt` before 4 December 2027.
 
