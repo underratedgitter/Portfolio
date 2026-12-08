@@ -5,6 +5,8 @@ Everything lives under BASE, which the deploy user owns, so no sudo is needed:
 
   BASE/releases/<id>/  one directory per build
   BASE/current         symlink to releases/<id>; Nginx serves BASE/current
+
+Activating a release deletes all but the newest KEEP_RELEASES releases (default 5).
 """
 
 import fcntl
@@ -17,6 +19,7 @@ from typing import NoReturn
 import uuid
 
 NAME = re.compile(r"[A-Za-z0-9_-]+")
+DEFAULT_KEEP = 5
 
 
 def fail(message: str) -> NoReturn:
@@ -63,6 +66,32 @@ def switch(base: Path, name: str) -> None:
             temporary.unlink()
 
 
+def keep_count() -> int:
+    value = os.environ.get("KEEP_RELEASES", str(DEFAULT_KEEP))
+    if not re.fullmatch(r"[1-9][0-9]*", value):
+        fail("KEEP_RELEASES must be a positive integer")
+    return int(value)
+
+
+def prune(releases: Path, keep: int, *protected: str) -> None:
+    """Delete releases beyond the newest `keep`, never the protected ones.
+
+    Names embed commit hashes, so age comes from the modification time that activation refreshes.
+    """
+    candidates = [
+        entry
+        for entry in releases.iterdir()
+        if NAME.fullmatch(entry.name) and not entry.is_symlink() and entry.is_dir()
+    ]
+    candidates.sort(key=lambda entry: entry.stat().st_mtime_ns, reverse=True)
+    for entry in candidates[keep:]:
+        if entry.name not in protected:
+            try:
+                shutil.rmtree(entry)
+            except OSError as error:
+                print(f"release: could not delete {entry.name}: {error}", file=sys.stderr)
+
+
 def main() -> None:
     if len(sys.argv) not in (4, 5):
         fail("usage: release.py ACTION BASE ID [PREVIOUS_ID]")
@@ -83,13 +112,16 @@ def main() -> None:
         if action == "prepare" and len(sys.argv) == 4:
             (releases / release_id).mkdir(mode=0o755)
         elif action == "activate" and len(sys.argv) == 4:
+            keep = keep_count()
             release = release_dir(releases, release_id)
             if not (release / "index.html").is_file():
                 fail("release is incomplete")
             # A page opened before the switch may still request its old hashed chunks.
             preserve_assets(live_dir, release)
+            os.utime(release)
             switch(base, release_id)
-            print(live)
+            print(live, flush=True)
+            prune(releases, keep, release_id, live)
         elif action == "rollback" and len(sys.argv) == 5:
             if live != release_id:
                 fail("current release changed; refusing stale rollback")
