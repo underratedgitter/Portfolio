@@ -1,14 +1,31 @@
 import type { ReactNode } from "react";
-import { certifications, education, experience, profile, projects, skillGroups } from "../data/content";
+import { certifications, education, experience, profile, projects, siteOrigin, skillGroups } from "../data/content";
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+type Meta = { path: string; description: string } | { noindex: true };
+
+function Page({ title, meta, children }: { title: string; meta: Meta; children: ReactNode }) {
+  const fullTitle = `${title} — Suraj Patel`;
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="dark light" />
-        <title>{`${title} — Suraj Patel`}</title>
+        <title>{fullTitle}</title>
+        {"noindex" in meta ? (
+          <meta name="robots" content="noindex" />
+        ) : (
+          <>
+            <meta name="description" content={meta.description} />
+            <link rel="canonical" href={`${siteOrigin}${meta.path}`} />
+            <meta property="og:type" content="profile" />
+            <meta property="og:site_name" content="Suraj Patel" />
+            <meta property="og:url" content={`${siteOrigin}${meta.path}`} />
+            <meta property="og:title" content={fullTitle} />
+            <meta property="og:description" content={meta.description} />
+            <meta property="og:image" content={`${siteOrigin}/og-image.png`} />
+          </>
+        )}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/static-pages.css" />
       </head>
@@ -17,9 +34,12 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const RESUME_DESCRIPTION =
+  "Résumé of Suraj Patel, a DevOps, Cloud and Site Reliability Engineer: experience, selected projects, skills, education and certifications.";
+
 export function ResumePage() {
   return (
-    <Page title="Résumé">
+    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION }}>
       <main className="sheet">
         <nav className="topnav" aria-label="Page navigation">
           <a href="/">Portfolio</a>
@@ -90,7 +110,7 @@ export function ResumePage() {
 
 export function NotFoundPage() {
   return (
-    <Page title="Page not found">
+    <Page title="Page not found" meta={{ noindex: true }}>
       <main className="not-found">
         <p className="eyebrow">Suraj Patel · Portfolio</p>
         <p className="code" aria-hidden="true">404</p>

@@ -1,3 +1,5 @@
+export const siteOrigin = "https://thepatelsuraj.dev";
+
 export const profile = {
   email: "sp9023156004@gmail.com",
   github: "https://github.com/underratedgitter",
