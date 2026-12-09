@@ -1,6 +1,6 @@
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as m from "motion/react-m";
-import { useInView, type Easing, type Variants } from "motion/react";
+import { type Easing, type Variants } from "motion/react";
 import { useReducedMotion } from "../useReducedMotion";
 
 const FONT = "'Geist Mono', ui-monospace, monospace";
@@ -162,86 +162,6 @@ function AegisPlate() {
         bounded remediation
       </Headline>
     </Frame>
-  );
-}
-
-function PipelinePlate() {
-  const id = "cicd";
-  const reduce = useReducedMotion();
-  const stages = [
-    { x: 100, w: 110, label: "lint & test" },
-    { x: 230, w: 110, label: "audit" },
-    { x: 360, w: 120, label: "build · scan" },
-    { x: 500, w: 110, label: "deploy" },
-  ];
-  const ticks = [0, 1, 2, 3, 4, 5];
-
-  return (
-    <Frame id={id} fig="Fig. 02" title="Push to production">
-      <m.circle cx="50" cy="200" r="16" fill="#000" stroke="#fff" variants={draw} custom={0} />
-      <Mono x={50} y={243} anchor="middle" s={0}>
-        push
-      </Mono>
-      <Arrow id={id} d="M66 200 H98" s={0.6} />
-      {stages.map((stage, i) => {
-        const s = 1 + i * 0.9;
-        return (
-          <g key={stage.label}>
-            <Box x={stage.x} y={176} w={stage.w} h={48} label={stage.label} s={s} />
-            {i < stages.length - 1 && <Arrow id={id} d={`M${stage.x + stage.w} 200 H${stages[i + 1].x - 2}`} s={s + 0.5} />}
-          </g>
-        );
-      })}
-      <Note x={420} y={160} anchor="middle" s={2.8}>
-        Trivy scan
-      </Note>
-      <Arrow id={id} d="M155 224 V300 H300" dashed s={2} />
-      <Note x={308} y={305} s={2.4}>
-        pull requests stop after the gates
-      </Note>
-      <Note x={555} y={255} anchor="middle" s={4.2}>
-        by digest,
-      </Note>
-      <Note x={555} y={272} anchor="middle" s={4.2}>
-        not by tag
-      </Note>
-
-      <Headline x={100} y={368} s={4.6}>
-        push → live, under five minutes
-      </Headline>
-      <m.line x1="100" y1="390" x2="610" y2="390" stroke="#fff" variants={draw} custom={5} />
-      {ticks.map((t) => (
-        <g key={t}>
-          <m.line x1={100 + t * 102} y1="384" x2={100 + t * 102} y2="396" stroke="#fff" variants={draw} custom={5.3 + t * 0.2} />
-          <Mono x={100 + t * 102} y={420} anchor="middle" dim s={5.3 + t * 0.2}>
-            {`${t} min`}
-          </Mono>
-        </g>
-      ))}
-      {!reduce && <TimelineDot />}
-    </Frame>
-  );
-}
-
-/**
- * The dot that travels the deploy timeline. It moves with a transform instead of
- * animating `cx` (which re-renders the whole SVG each frame) and only loops while
- * the diagram is on screen.
- */
-function TimelineDot() {
-  const ref = useRef<SVGCircleElement>(null);
-  const onScreen = useInView(ref, { amount: 0.35 });
-  return (
-    <m.circle
-      ref={ref}
-      cx="100"
-      cy="390"
-      r="5"
-      fill="#fff"
-      initial={{ x: 0, opacity: 0 }}
-      animate={onScreen ? { x: [0, 510], opacity: [0, 1, 1, 0] } : { x: 0, opacity: 0 }}
-      transition={onScreen ? { delay: 2.2, duration: 2.8, repeat: Infinity, repeatDelay: 0.8, ease: "easeInOut" } : { duration: 0 }}
-    />
   );
 }
 
@@ -470,7 +390,6 @@ function DriftPlate() {
 
 const PLATES: Record<string, () => ReactNode> = {
   aegis: AegisPlate,
-  cicd: PipelinePlate,
   terraform: TerraformPlate,
   societyos: SocietyPlate,
   rag: RagPlate,
