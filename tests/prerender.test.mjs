@@ -12,6 +12,13 @@ test('the built homepage contains visible, usable content without JavaScript', a
   assert.match(html, /<noscript>[\s\S]*transform:\s*none\s*!important[\s\S]*#mobile-menu\s*\{\s*display:\s*flex\s*!important/)
 })
 
+test('without JavaScript the mobile menu does not repeat the desktop nav on wide screens', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  // The always-open mobile menu is forced on by the rule above; from `sm` (40rem) up it must hide again.
+  assert.match(rules, /@media\s*\(min-width:\s*40rem\)\s*\{\s*#mobile-menu\s*\{\s*display:\s*none\s*!important/)
+})
+
 test('without JavaScript the case-study steps are shown and their inert toggle is hidden', async () => {
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
   const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
