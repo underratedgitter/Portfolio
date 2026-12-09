@@ -75,3 +75,17 @@ test('inline scripts fit the Content-Security-Policy in the Nginx reference conf
     }
   }
 })
+
+test('ids are unique, ARIA references resolve and new-tab links cannot reach the opener', async () => {
+  for (const page of ['index.html', 'resume/index.html', '404.html']) {
+    const html = await readFile(new URL(`../dist/${page}`, import.meta.url), 'utf8')
+    const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map(([, id]) => id)
+    assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], `${page}: duplicate ids`)
+    for (const [, attribute, value] of html.matchAll(/\s(aria-controls|aria-labelledby|aria-describedby)="([^"]*)"/g)) {
+      for (const id of value.split(/\s+/)) assert.ok(ids.includes(id), `${page}: ${attribute} points to missing id ${id}`)
+    }
+    for (const [tag] of html.matchAll(/<a\b[^>]*\starget="_blank"[^>]*>/g)) {
+      assert.match(tag, /\srel="[^"]*\b(noopener|noreferrer)\b/, `${page}: ${tag}`)
+    }
+  }
+})
