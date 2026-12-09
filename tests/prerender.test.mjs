@@ -20,6 +20,14 @@ test('without JavaScript the case-study steps are shown and their inert toggle i
   assert.match(rules, /button\[aria-controls\$="?-how"?\]\s*\{\s*display:\s*none\s*!important/)
 })
 
+test('without JavaScript the case-study diagrams show their lines, not just their labels', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  // Lines prerender undrawn: a zero-length dash, which the noscript opacity rule alone does not undo.
+  assert.ok(html.includes('stroke-dasharray="0 1"'), 'drawn lines should prerender with a zero-length dash')
+  assert.match(rules, /svg\s+\[stroke-dasharray=["']0 1["']\]\s*\{\s*stroke-dasharray:\s*none\s*!important/)
+})
+
 test('every project is listed, every case study has its own diagram and steps', async () => {
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
   for (const name of ['Aegis', 'SocietyOS', 'Terraform AWS ECS Platform', 'RAG Teaching Assistant', 'Mailroom', 'Drift', 'Meridian Chronometer', 'Event Horizon', 'Text-to-Audio Generator']) {
