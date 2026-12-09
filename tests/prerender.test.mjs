@@ -12,6 +12,14 @@ test('the built homepage contains visible, usable content without JavaScript', a
   assert.match(html, /<noscript>[\s\S]*transform:\s*none\s*!important[\s\S]*#mobile-menu\s*\{\s*display:\s*flex\s*!important/)
 })
 
+test('without JavaScript the case-study steps are shown and their inert toggle is hidden', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  assert.match(html, /id="aegis-how"[^>]*\bhidden\b/, 'the steps ship collapsed, so only the noscript rules can reveal them')
+  assert.match(rules, /\[id\$="?-how"?\]\s*\{\s*display:\s*block\s*!important/)
+  assert.match(rules, /button\[aria-controls\$="?-how"?\]\s*\{\s*display:\s*none\s*!important/)
+})
+
 test('every project is listed, every case study has its own diagram and steps', async () => {
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
   for (const name of ['Aegis', 'SocietyOS', 'Terraform AWS ECS Platform', 'RAG Teaching Assistant', 'Mailroom', 'Drift', 'Meridian Chronometer', 'Event Horizon', 'Text-to-Audio Generator']) {
