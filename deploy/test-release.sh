@@ -97,5 +97,26 @@ for bad in 0 -1 many; do
   test "$(readlink "$keep_base/current")" = releases/r8
   test -d "$keep_base/releases/r7"
 done
+# Two deploys racing are serialised by the lock: one replaces the other's release, never a half state.
+race_base="$dir/race"
+mkdir -p "$race_base/releases/r0"
+printf 'r0\n' > "$race_base/releases/r0/index.html"
+ln -s releases/r0 "$race_base/current"
+for id in a b; do
+  python3 "$script" prepare "$race_base" "$id"
+  printf '%s\n' "$id" > "$race_base/releases/$id/index.html"
+done
+python3 "$script" activate "$race_base" a > "$dir/race-a" &
+pid_a=$!
+python3 "$script" activate "$race_base" b > "$dir/race-b" &
+pid_b=$!
+wait "$pid_a" "$pid_b"
+winner=$(readlink "$race_base/current")
+winner=${winner#releases/}
+if test "$winner" = a; then loser=b; else loser=a; fi
+# The loser ran first and saw r0; the winner then saw the loser's release as live.
+test "$(cat "$dir/race-$loser")" = r0
+test "$(cat "$dir/race-$winner")" = "$loser"
+test -z "$(find "$race_base" -maxdepth 1 -name '.current.*')"
 echo 'Release switch tests passed'
 
