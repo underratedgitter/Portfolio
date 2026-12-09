@@ -45,6 +45,8 @@ ln -s new "$releases/alias"
 expect_fail 'rollback to symlinked release' rollback "$base" old alias
 mkdir "$releases/empty"
 expect_fail 'incomplete release' activate "$base" empty
+expect_fail 'rollback to incomplete release' rollback "$base" old empty
+test "$(readlink "$base/current")" = releases/old
 expect_fail 'relative base' prepare portfolio another
 
 # Nothing is staged until the served root is a symlink into releases/.
