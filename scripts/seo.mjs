@@ -1,6 +1,4 @@
-import { education, experience, profile } from '../src/data/content.ts'
-
-const ORIGIN = 'https://thepatelsuraj.dev'
+import { education, experience, profile, siteOrigin as ORIGIN } from '../src/data/content.ts'
 
 // Pages the build emits: the homepage (prerender.mjs) and the HTML résumé (static-pages.mjs).
 export const PAGES = ['/', '/resume/']
