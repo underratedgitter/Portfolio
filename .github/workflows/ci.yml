@@ -17,6 +17,7 @@ jobs:
   build:
     name: Lint, type-check & build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -59,6 +60,7 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Add required reviewers or a branch rule to this environment in the repository settings;
     # that protection is configured there, not in this file.
     environment:
@@ -87,6 +89,8 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Give up on an unreachable or silent host instead of waiting for the job timeout.
+          printf '%s\n' 'Host *' '  ConnectTimeout 15' '  ServerAliveInterval 15' '  ServerAliveCountMax 4' > ~/.ssh/config
           remote="$VPS_USER@$VPS_HOST"
           release_id="${GITHUB_SHA}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
           base=/var/www/portfolio
@@ -95,7 +99,7 @@ jobs:
           }
           printf '%s\n' "$GITHUB_SHA" > dist/deployment-id.txt
           remote_release prepare "$base" "$release_id"
-          rsync -az dist/ "$remote:$base/releases/$release_id/"
+          rsync -az --timeout=120 dist/ "$remote:$base/releases/$release_id/"
           previous=$(remote_release activate "$base" "$release_id")
           for attempt in 1 2 3 4 5; do
             if curl -fsS --max-time 15 -o /dev/null https://thepatelsuraj.dev/ && \
