@@ -69,9 +69,11 @@ export function SystemGraphic({ className }: { className?: string }) {
   }, [reduceMotion]);
 
   // Same reason as the pulsing nodes: no per-frame work while the hero is out of view.
+  // `reduceMotion` is a dependency because the effect above recreates the packets (playing) when it flips;
+  // effects run in order, so this one then pauses them if the hero is off screen.
   useEffect(() => {
     packets.current.forEach((a) => (onScreen ? a.play() : a.pause()));
-  }, [onScreen]);
+  }, [onScreen, reduceMotion]);
 
   return (
     <svg ref={ref} aria-hidden viewBox="0 0 640 380" preserveAspectRatio="xMidYMid slice" className={className}>
