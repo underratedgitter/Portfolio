@@ -46,6 +46,12 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Entry animations are prerendered hidden and start once React hydrates; reduced-motion visitors skip them. */
+  .motion-entry {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* Native scrolling runs on the compositor thread, so it stays smooth even while the page is busy.

@@ -1,6 +1,6 @@
 # Atomic releases
 
-CI uploads each build to `/var/www/portfolio/releases/<id>` as the deploy user, then switches the `/var/www/portfolio/current` symlink to it with one atomic rename. Nginx serves `/var/www/portfolio/current`. Everything lives inside `/var/www/portfolio`, which the deploy user already owns, so no sudo rule or root helper is needed. After switching, the workflow checks the homepage and `deployment-id.txt` and rolls back if verification fails. Assets from the previous release are copied forward to support already-open pages. Releases are not deleted automatically.
+CI uploads each build to `/var/www/portfolio/releases/<id>` as the deploy user, then switches the `/var/www/portfolio/current` symlink to it with one atomic rename. Nginx serves `/var/www/portfolio/current`. Everything lives inside `/var/www/portfolio`, which the deploy user already owns, so no sudo rule or root helper is needed. After switching, the workflow checks the homepage and `deployment-id.txt` and rolls back if verification fails. Assets from the previous release are copied forward to support already-open pages. Each activation keeps the newest 5 releases and deletes the rest, never the live one or the one it replaced; set `KEEP_RELEASES` in the environment of `release.py` to change the limit.
 
 ## One-time VPS migration
 
