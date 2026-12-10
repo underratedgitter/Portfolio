@@ -20,6 +20,12 @@ npm run lint             # oxlint
 npm run lint -- --deny-warnings   # how CI runs it
 ```
 
+## Test
+
+```bash
+npm test        # build, then run the prerender and static-page tests in tests/
+```
+
 ## Build
 
 ```bash

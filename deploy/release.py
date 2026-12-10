@@ -35,6 +35,11 @@ def release_dir(releases: Path, name: str) -> Path:
     return path
 
 
+def require_complete(release: Path) -> None:
+    if not (release / "index.html").is_file():
+        fail("release is incomplete")
+
+
 def live_release(current: Path) -> str:
     if not current.is_symlink():
         fail("current is not a symlink; complete the VPS migration first")
@@ -114,8 +119,7 @@ def main() -> None:
         elif action == "activate" and len(sys.argv) == 4:
             keep = keep_count()
             release = release_dir(releases, release_id)
-            if not (release / "index.html").is_file():
-                fail("release is incomplete")
+            require_complete(release)
             # A page opened before the switch may still request its old hashed chunks.
             preserve_assets(live_dir, release)
             os.utime(release)
@@ -126,7 +130,9 @@ def main() -> None:
             if live != release_id:
                 fail("current release changed; refusing stale rollback")
             previous = sys.argv[4]
-            preserve_assets(live_dir, release_dir(releases, previous))
+            target = release_dir(releases, previous)
+            require_complete(target)
+            preserve_assets(live_dir, target)
             switch(base, previous)
         else:
             fail("invalid action or argument count")

@@ -12,6 +12,29 @@ test('the built homepage contains visible, usable content without JavaScript', a
   assert.match(html, /<noscript>[\s\S]*transform:\s*none\s*!important[\s\S]*#mobile-menu\s*\{\s*display:\s*flex\s*!important/)
 })
 
+test('without JavaScript the mobile menu does not repeat the desktop nav on wide screens', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  // The always-open mobile menu is forced on by the rule above; from `sm` (40rem) up it must hide again.
+  assert.match(rules, /@media\s*\(min-width:\s*40rem\)\s*\{\s*#mobile-menu\s*\{\s*display:\s*none\s*!important/)
+})
+
+test('without JavaScript the case-study steps are shown and their inert toggle is hidden', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  assert.match(html, /id="aegis-how"[^>]*\bhidden\b/, 'the steps ship collapsed, so only the noscript rules can reveal them')
+  assert.match(rules, /\[id\$="?-how"?\]\s*\{\s*display:\s*block\s*!important/)
+  assert.match(rules, /button\[aria-controls\$="?-how"?\]\s*\{\s*display:\s*none\s*!important/)
+})
+
+test('without JavaScript the case-study diagrams show their lines, not just their labels', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const rules = html.match(/<noscript>\s*<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  // Lines prerender undrawn: a zero-length dash, which the noscript opacity rule alone does not undo.
+  assert.ok(html.includes('stroke-dasharray="0 1"'), 'drawn lines should prerender with a zero-length dash')
+  assert.match(rules, /svg\s+\[stroke-dasharray=["']0 1["']\]\s*\{\s*stroke-dasharray:\s*none\s*!important/)
+})
+
 test('every project is listed, every case study has its own diagram and steps', async () => {
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
   for (const name of ['Aegis', 'SocietyOS', 'Terraform AWS ECS Platform', 'RAG Teaching Assistant', 'Mailroom', 'Drift', 'Meridian Chronometer', 'Event Horizon', 'Text-to-Audio Generator']) {

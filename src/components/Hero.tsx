@@ -79,12 +79,12 @@ export function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
       <m.dl {...fade(0.1)} className={`${ENTRY} relative grid grid-cols-2 md:grid-cols-[1fr_1.6fr_1.15fr_0.75fr]`}>
-        {meta.map((m, i) => (
-          <div key={m.k} className="relative px-4 py-3 sm:px-6">
+        {meta.map((item, i) => (
+          <div key={item.k} className="relative px-4 py-3 sm:px-6">
             {i !== 3 && <Rule side="right" className={i === 1 ? "hidden md:block" : ""} />}
             {i < 2 && <Rule className="md:hidden" />}
-            <dt className="label text-white/50">{m.k}</dt>
-            <dd className="label mt-1.5 text-white">{typeof m.v === "string" ? <Scramble text={m.v} delay={250 + i * 120} /> : m.v}</dd>
+            <dt className="label text-white/50">{item.k}</dt>
+            <dd className="label mt-1.5 text-white">{typeof item.v === "string" ? <Scramble text={item.v} delay={250 + i * 120} /> : item.v}</dd>
           </div>
         ))}
         <Rule />
