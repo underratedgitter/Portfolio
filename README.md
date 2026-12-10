@@ -24,6 +24,7 @@ npm run lint -- --deny-warnings   # how CI runs it
 
 ```bash
 npm test        # build, then run the prerender and static-page tests in tests/
+python3 -m unittest discover -s deploy -p 'test_*.py'   # the deploy script, against a sandbox release root
 ```
 
 ## Build
@@ -35,7 +36,7 @@ npm run preview # preview the production build locally
 
 ## Deploy
 
-`dist/` is a static site. On pushes to `main`, GitHub Actions (`.github/workflows/ci.yml`) checks the build and stages a release on the VPS before switching the `/var/www/portfolio/current` symlink that Nginx serves. **The one-time migration in [deploy/atomic-deploy.md](deploy/atomic-deploy.md) must be completed before enabling this workflow**; until then, deployment fails safely. The deploy runs as its own job in the `production` GitHub environment, using the build artifact from the earlier job; add required reviewers to that environment in the repository settings to gate it. The workflow needs `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_USER` and `VPS_HOST` secrets (repository or `production` environment).
+`dist/` is a static site. On pushes to `main`, GitHub Actions (`.github/workflows/ci.yml`) checks the build, packs `dist/` and a small `release.json` into one .tar.gz, and pipes it over SSH to the VPS. The deploy key may only run the root-owned forced command `/usr/local/sbin/portfolio-deploy` (source: [deploy/portfolio-deploy](deploy/portfolio-deploy)), which runs as the `portfolio-deploy` account, validates the bundle, stages a release and switches the `/var/www/portfolio/current` symlink that Nginx serves. **The one-time server setup in [deploy/atomic-deploy.md](deploy/atomic-deploy.md) (install the script, pin the key with `restrict,command=...`, root-owned `~/.ssh`) must be done before the workflow that uses it is merged**; until then, deployment fails safely. The deploy runs as its own job in the `production` GitHub environment, using the build artifact from the earlier job; add required reviewers to that environment in the repository settings to gate it. The workflow needs `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_USER` (`portfolio-deploy`) and `VPS_HOST` secrets (repository or `production` environment).
 
 Because the output is plain static files, any static host also works:
 
@@ -43,7 +44,7 @@ Because the output is plain static files, any static host also works:
 - **Netlify**: drag-and-drop the `dist/` folder, or connect the repo (build command `npm run build`, publish directory `dist`)
 - **GitHub Pages**: push `dist/` to a `gh-pages` branch, or use the `gh-pages` npm package
 
-The reference Nginx configuration in `deploy/nginx-portfolio.conf` serves the generated 404 page with a 404 status. It must be reviewed and installed separately on the VPS. The HTML résumé at `/resume/`, the homepage JSON-LD and `sitemap.xml` are generated at build time from `src/data/content.ts` (`scripts/seo.mjs`), so there is no hand-edited sitemap.
+The reference Nginx configuration in `deploy/nginx-portfolio.conf` mirrors the live vhost (CSP with per-page style hashes, cache headers, 404 handling). It is not deployed by CI; install changes on the VPS separately, and `tests/built-html.test.mjs` fails if an inline `<style>` or `<script>` in the build is not allowed by its CSP. The HTML résumé at `/resume/`, the homepage JSON-LD and `sitemap.xml` are generated at build time from `src/data/content.ts` (`scripts/seo.mjs`), so there is no hand-edited sitemap.
 
 `.github/workflows/uptime.yml` checks the public homepage hourly and can also be run manually. Failure notifications depend on GitHub Actions notification settings; scheduled runs are not a substitute for a dedicated uptime service. Update the expiry in `public/.well-known/security.txt` before 4 December 2027.
 

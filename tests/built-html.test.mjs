@@ -9,6 +9,16 @@ const read = (path) => readFile(new URL(path, dist), 'utf8')
 const pagePath = (page) => (page.endsWith('/') ? `${page.slice(1)}index.html` : page.slice(1))
 const pages = [...PAGES.map(pagePath), '404.html']
 
+// The vhost sends the policy through a `map` ($portfolio_csp); its quoted default value is the page policy.
+function cspFromNginxConf(conf) {
+  const policies = [...conf.matchAll(/"(default-src [^"]*)"/g)].map(([, policy]) => policy)
+  assert.equal(policies.length, 1, 'expected exactly one quoted Content-Security-Policy in the Nginx reference config')
+  return policies[0]
+}
+
+const directive = (policy, name) =>
+  policy.split(';').map((part) => part.trim().split(/\s+/)).find(([key]) => key === name)?.slice(1) ?? []
+
 async function exists(path) {
   try {
     await readFile(new URL(path, dist))
@@ -49,13 +59,23 @@ test('the sitemap lists pages that exist in the build', async () => {
   for (const page of PAGES) assert.ok(await exists(pagePath(page)), `${page} is not built`)
 })
 
+test('inline <style> blocks fit the style-src hashes in the Nginx reference config', async () => {
+  const conf = await readFile(new URL('../deploy/nginx-portfolio.conf', import.meta.url), 'utf8')
+  const styleSrc = directive(cspFromNginxConf(conf), 'style-src')
+  assert.ok(styleSrc.includes("'self'"), "style-src does not allow 'self'")
+  for (const page of pages) {
+    const html = await read(page)
+    for (const [, body] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+      const hash = `'sha256-${createHash('sha256').update(body).digest('base64')}'`
+      assert.ok(styleSrc.includes("'unsafe-inline'") || styleSrc.includes(hash), `${page}: inline <style> hash ${hash} is missing from style-src; add it to deploy/nginx-portfolio.conf (and the VPS vhost)`)
+    }
+  }
+})
+
 test('inline scripts fit the Content-Security-Policy in the Nginx reference config', async () => {
   const conf = await readFile(new URL('../deploy/nginx-portfolio.conf', import.meta.url), 'utf8')
-  const policies = [...conf.matchAll(/add_header Content-Security-Policy "([^"]*)"/g)].map(([, policy]) => policy)
-  assert.ok(policies.length > 0, 'no Content-Security-Policy found')
-  const location = policies[policies.length - 1]
-  assert.ok(policies.every((policy) => policy === location), 'every location should send the same policy')
-  const scriptSrc = location.split(';').map((part) => part.trim().split(/\s+/)).find(([name]) => name === 'script-src')?.slice(1) ?? []
+  const location = cspFromNginxConf(conf)
+  const scriptSrc = directive(location, 'script-src')
   assert.ok(scriptSrc.length > 0, 'script-src is not set')
 
   for (const page of pages) {
