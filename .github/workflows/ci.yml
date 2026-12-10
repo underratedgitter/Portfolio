@@ -41,8 +41,8 @@ jobs:
       - name: Audit all dependencies
         run: npm audit --audit-level=moderate || echo "::warning title=npm audit::Advisories found in dependencies; see the log above"
 
-      - name: Test release switching
-        run: bash deploy/test-release.sh
+      - name: Test the deploy script
+        run: python3 -m unittest discover -s deploy -p 'test_*.py' -v
 
       - name: Upload build
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -67,16 +67,14 @@ jobs:
       name: production
       url: https://thepatelsuraj.dev/
     steps:
-      # Only deploy/release.py is needed from the checkout; the build comes from the artifact.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist
 
+      # The key in VPS_SSH_KEY can only run the root-owned /usr/local/sbin/portfolio-deploy on the VPS
+      # (see deploy/atomic-deploy.md). That script reads one .tar.gz bundle on stdin, so nothing else is
+      # sent: no remote command, no rsync, no shell.
       - name: Deploy and verify release
         env:
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -91,16 +89,23 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           # Give up on an unreachable or silent host instead of waiting for the job timeout.
           printf '%s\n' 'Host *' '  ConnectTimeout 15' '  ServerAliveInterval 15' '  ServerAliveCountMax 4' > ~/.ssh/config
-          remote="$VPS_USER@$VPS_HOST"
           release_id="${GITHUB_SHA}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
-          base=/var/www/portfolio
-          remote_release() {
-            ssh -o BatchMode=yes "$remote" python3 - "$@" < deploy/release.py
+          work=$(mktemp -d)
+          # The forced command takes no arguments: the bundle is the whole request. Host keys come only
+          # from the pinned known_hosts, and only this key is offered.
+          send_bundle() {
+            ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 "$VPS_USER@$VPS_HOST" < "$1"
           }
-          printf '%s\n' "$GITHUB_SHA" > dist/deployment-id.txt
-          remote_release prepare "$base" "$release_id"
-          rsync -az --timeout=120 dist/ "$remote:$base/releases/$release_id/"
-          previous=$(remote_release activate "$base" "$release_id")
+          # Keep this tar command identical to the one tested in deploy/test_portfolio_deploy.py.
+          printf '{"action":"deploy","sha":"%s","run":"%s","attempt":"%s"}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$work/release.json"
+          tar -czf "$work/deploy.tar.gz" --owner=0 --group=0 --numeric-owner -C "$work" release.json -C "$GITHUB_WORKSPACE" dist
+          # No pipe here: this shell has no pipefail, and a failed ssh must stop the job.
+          send_bundle "$work/deploy.tar.gz" > "$work/deploy.log" || { cat "$work/deploy.log"; exit 1; }
+          cat "$work/deploy.log"
+          previous=$(sed -n 's/^previous=//p' "$work/deploy.log")
+          test -n "$previous"
           for attempt in 1 2 3 4 5; do
             if curl -fsS --max-time 15 -o /dev/null https://thepatelsuraj.dev/ && \
                deployed=$(curl -fsS --max-time 15 "https://thepatelsuraj.dev/deployment-id.txt?run=$GITHUB_RUN_ID") && \
@@ -112,6 +117,8 @@ jobs:
             sleep 5
           done
           echo "Production verification failed; attempting rollback" >&2
-          remote_release rollback "$base" "$release_id" "$previous" || \
+          printf '{"action":"rollback","from":"%s","to":"%s"}\n' "$release_id" "$previous" > "$work/release.json"
+          tar -czf "$work/rollback.tar.gz" --owner=0 --group=0 --numeric-owner -C "$work" release.json
+          send_bundle "$work/rollback.tar.gz" || \
             echo "Rollback failed; inspect /var/www/portfolio/current on the VPS immediately" >&2
           exit 1

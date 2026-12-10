@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Forced command for the portfolio CI deploy key (installed as /usr/local/sbin/portfolio-deploy).
+
+authorized_keys:  restrict,command="/usr/local/sbin/portfolio-deploy" ssh-ed25519 AAAA...
+
+Runs as the deploy account itself: no sudo, no root. Reads ONE .tar.gz bundle on stdin and nothing
+else (whatever command the client sends is ignored). A deploy bundle holds only:
+
+  release.json   {"action": "deploy", "sha": <40 hex>, "run": <digits>, "attempt": <digits>}
+  dist/          the built site
+
+and a rollback bundle holds only release.json {"action": "rollback", "from": <id>, "to": <id>}.
+Only regular files and directories with plain names are accepted. A deploy then:
+
+  1. unpacks into releases/.incoming-<random> (extraction filter "data"), validates release.json;
+  2. under the lock: moves the site to releases/<sha>_<run>_<attempt>, copies forward the previous
+     release's missing assets/, writes deployment-id.txt (the sha), syncs it to disk;
+  3. switches the "current" symlink with one atomic rename, then prunes old releases.
+
+Any failure before the switch removes what was staged and leaves "current" untouched.
+
+This file is a template: the five constants below hold placeholders (the key name between two
+at-signs on each side) that deploy/atomic-deploy.md fills in with sed when installing. The tests
+fill them with a sandbox release root; nothing else in the file differs between test and production.
+"""
+import fcntl
+import gzip
+import json
+import os
+import re
+import shutil
+import signal
+import sys
+import tarfile
+import time
+import uuid
+import zlib
+
+BASE = "@@BASE@@"
+MAX_BYTES = @@MAX_BYTES@@
+MAX_ENTRIES = @@MAX_ENTRIES@@
+KEEP = @@KEEP@@
+LOCK_TIMEOUT = @@LOCK_TIMEOUT@@
+
+NAME = re.compile(r"[A-Za-z0-9_-]+")
+PART = re.compile(r"[A-Za-z0-9._@+=,~-]{1,128}")
+SHA = re.compile(r"[0-9a-f]{40}")
+RUN = re.compile(r"[1-9][0-9]{0,19}")
+ATTEMPT = re.compile(r"[1-9][0-9]{0,5}")
+SITE = "dist"
+META = "release.json"
+META_MAX_BYTES = 1024
+MAX_DEPTH = 10
+STALE_SECONDS = 3600
+
+
+class Refused(Exception):
+    """A bundle or state that must not be deployed; the message is shown to the client."""
+
+
+def say(message):
+    try:
+        print("portfolio-deploy: " + message, flush=True)
+    except OSError:
+        pass  # the client went away; keep going so a half-done release is not left behind
+
+
+def warn(message):
+    try:
+        print("portfolio-deploy: " + message, file=sys.stderr, flush=True)
+    except OSError:
+        pass
+
+
+class Capped:
+    """Fails once more than limit bytes have been read, whatever the bundle claims about itself."""
+
+    def __init__(self, source, limit):
+        self.source = source
+        self.limit = limit
+        self.used = 0
+
+    def read(self, size=-1):
+        data = self.source.read(size)
+        self.used += len(data)
+        if self.used > self.limit:
+            raise Refused("bundle is too large")
+        return data
+
+
+def interrupted(signum, frame):
+    raise Refused("interrupted")
+
+
+def releases_dir():
+    path = os.path.join(BASE, "releases")
+    if os.path.islink(path) or not os.path.isdir(path):
+        raise Refused("releases directory is missing; complete the server setup first")
+    return path
+
+
+def member_parts(name):
+    parts = name.split("/")
+    if parts[0] == ".":
+        parts = parts[1:]
+    if (
+        not parts
+        or len(parts) > MAX_DEPTH
+        or any(p in (".", "..") or not PART.fullmatch(p) for p in parts)
+    ):
+        raise Refused("refused entry: " + ascii(name[:100]))
+    return parts
+
+
+def unpack(staging):
+    """Extract the bundle from stdin into staging; return (bytes of file content, entries)."""
+    try:
+        stream = gzip.GzipFile(fileobj=sys.stdin.buffer, mode="rb")
+        tar = tarfile.open(
+            fileobj=Capped(stream, MAX_BYTES + MAX_ENTRIES * 2048), mode="r|"
+        )
+    except (tarfile.TarError, EOFError, OSError, zlib.error):
+        raise Refused("expected a .tar.gz bundle on stdin")
+    total = entries = 0
+    seen = set()
+    with tar:
+        try:
+            for member in tar:
+                entries += 1
+                if entries > MAX_ENTRIES:
+                    raise Refused("too many entries in the bundle")
+                parts = member_parts(member.name)
+                if not (member.isreg() or member.isdir()):
+                    raise Refused("refused non-file entry: " + ascii(member.name[:100]))
+                if parts[0] == META:
+                    if len(parts) != 1 or not member.isreg() or member.size > META_MAX_BYTES:
+                        raise Refused("refused entry: " + ascii(member.name[:100]))
+                elif parts[0] == SITE:
+                    if len(parts) == 1 and not member.isdir():
+                        raise Refused(SITE + " must be a directory")
+                else:
+                    raise Refused("refused entry: " + ascii(member.name[:100]))
+                if len(parts) == 1:
+                    if parts[0] in seen:
+                        raise Refused("duplicate entry: " + parts[0])
+                    seen.add(parts[0])
+                total += member.size if member.isreg() else 0
+                if total > MAX_BYTES:
+                    raise Refused("bundle is too large")
+                member.name = "/".join(parts)
+                tar.extract(member, staging, filter="data")
+        except tarfile.FilterError as error:
+            raise Refused("refused entry: " + ascii(error.tarinfo.name[:100]))
+        except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile):
+            raise Refused("expected a .tar.gz bundle on stdin")
+    if entries == 0:
+        raise Refused("the bundle is empty")
+    return total, entries
+
+
+def read_meta(staging):
+    path = os.path.join(staging, META)
+    if not os.path.isfile(path):
+        raise Refused(META + " is missing")
+    try:
+        with open(path, "rb") as handle:
+            meta = json.loads(handle.read().decode("utf-8"))
+    except ValueError:
+        raise Refused(META + " is not valid JSON")
+    if not isinstance(meta, dict):
+        raise Refused(META + " must be an object")
+    action = meta.get("action")
+    shapes = {
+        "deploy": {"action": None, "sha": SHA, "run": RUN, "attempt": ATTEMPT},
+        "rollback": {"action": None, "from": NAME, "to": NAME},
+    }
+    shape = shapes.get(action) if isinstance(action, str) else None
+    if shape is None or set(meta) != set(shape):
+        raise Refused(META + " has unexpected content")
+    for key, pattern in shape.items():
+        value = meta[key]
+        if pattern is not None and not (isinstance(value, str) and pattern.fullmatch(value)):
+            raise Refused(META + " has an invalid " + key)
+    return meta
+
+
+def lock():
+    """Take the deploy lock, waiting up to LOCK_TIMEOUT seconds for another deploy to finish."""
+    handle = os.open(os.path.join(BASE, ".deploy.lock"), os.O_RDWR | os.O_CREAT, 0o644)
+    deadline = time.monotonic() + LOCK_TIMEOUT
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle
+        except BlockingIOError:
+            if time.monotonic() > deadline:
+                os.close(handle)
+                raise Refused("another deploy holds the lock")
+            time.sleep(0.2)
+
+
+def live_release():
+    current = os.path.join(BASE, "current")
+    if not os.path.islink(current):
+        raise Refused("current is not a symlink; complete the server setup first")
+    match = re.fullmatch(r"releases/([A-Za-z0-9_-]+)", os.readlink(current))
+    if not match:
+        raise Refused("current must point to a directory in releases/")
+    require_dir(match.group(1))
+    return match.group(1)
+
+
+def require_dir(name):
+    path = os.path.join(BASE, "releases", name)
+    if os.path.islink(path) or not os.path.isdir(path):
+        raise Refused("release " + name + " is not a directory")
+    return path
+
+
+def require_complete(path):
+    if not os.path.isfile(os.path.join(path, "index.html")):
+        raise Refused("release is incomplete")
+
+
+def preserve_assets(source, destination):
+    """Copy the previous release's missing assets/ files: an open page may still request them."""
+    root = os.path.join(source, "assets")
+    if os.path.islink(root) or not os.path.isdir(root):
+        return
+    for directory, dirs, files in os.walk(root):
+        relative = os.path.relpath(directory, source)
+        os.makedirs(os.path.join(destination, relative), exist_ok=True)
+        dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(directory, d))]
+        for name in files:
+            origin = os.path.join(directory, name)
+            target = os.path.join(destination, relative, name)
+            if not os.path.islink(origin) and not os.path.lexists(target):
+                shutil.copy2(origin, target)
+
+
+def settle(path):
+    """Normalise modes (nginx must read them) and flush the whole tree to disk."""
+    for directory, dirs, files in os.walk(path):
+        for name in files:
+            full = os.path.join(directory, name)
+            os.chmod(full, 0o644)
+            fd = os.open(full, os.O_RDONLY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        os.chmod(directory, 0o755)
+        sync_dir(directory)
+
+
+def sync_dir(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def switch(name):
+    """rename() over a symlink is atomic: requests see the old or the new release."""
+    temporary = os.path.join(BASE, ".current." + uuid.uuid4().hex + ".tmp")
+    try:
+        os.symlink("releases/" + name, temporary, target_is_directory=True)
+        os.replace(temporary, os.path.join(BASE, "current"))
+    finally:
+        if os.path.islink(temporary):
+            os.unlink(temporary)
+    sync_dir(BASE)
+
+
+def current_target():
+    try:
+        return os.readlink(os.path.join(BASE, "current"))
+    except OSError:
+        return None
+
+
+def prune(protected):
+    """Delete releases beyond the newest KEEP (by mtime), never a protected one."""
+    releases = releases_dir()
+    entries = []
+    for name in os.listdir(releases):
+        path = os.path.join(releases, name)
+        if NAME.fullmatch(name) and not os.path.islink(path) and os.path.isdir(path):
+            entries.append((os.stat(path).st_mtime_ns, name))
+    entries.sort(reverse=True)
+    for _, name in entries[KEEP:]:
+        if name not in protected:
+            try:
+                shutil.rmtree(os.path.join(releases, name))
+                say("pruned release " + name)
+            except OSError as error:
+                warn("could not delete release " + name + ": " + os.strerror(error.errno or 0))
+
+
+def clear_stale(releases, mine):
+    for name in os.listdir(releases):
+        path = os.path.join(releases, name)
+        if name.startswith(".incoming-") and name != mine:
+            try:
+                if time.time() - os.lstat(path).st_mtime > STALE_SECONDS:
+                    shutil.rmtree(path)
+            except OSError:
+                pass
+
+
+def deploy(staging, meta):
+    release_id = "%s_%s_%s" % (meta["sha"], meta["run"], meta["attempt"])
+    site = os.path.join(staging, SITE)
+    if not os.path.isdir(site):
+        raise Refused("the bundle has no " + SITE + " folder")
+    require_complete(site)
+    releases = releases_dir()
+    target = os.path.join(releases, release_id)
+    previous = live_release()
+    if os.path.lexists(target):
+        raise Refused("release " + release_id + " already exists")
+    os.rename(site, target)
+    try:
+        preserve_assets(os.path.join(releases, previous), target)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+        fd = os.open(os.path.join(target, "deployment-id.txt"), flags, 0o644)
+        with os.fdopen(fd, "w") as handle:
+            handle.write(meta["sha"] + "\n")
+        settle(target)
+        os.utime(target)
+        say("release " + release_id + " is ready")
+        switch(release_id)
+    except BaseException:
+        # A signal can land just after the rename; never delete the release now being served.
+        if current_target() != "releases/" + release_id:
+            shutil.rmtree(target, ignore_errors=True)
+        raise
+    say("current now serves release " + release_id)
+    try:
+        print("previous=" + previous, flush=True)  # read by the workflow; keep this line bare
+    except OSError:
+        pass
+    try:
+        prune((release_id, previous))
+    except OSError as error:
+        warn("could not prune old releases: " + os.strerror(error.errno or 0))
+
+
+def rollback(meta):
+    releases = releases_dir()
+    live = live_release()
+    if live != meta["from"]:
+        raise Refused("current release changed; refusing stale rollback")
+    if meta["to"] == live:
+        raise Refused("rollback target is the live release")
+    target = require_dir(meta["to"])
+    require_complete(target)
+    preserve_assets(os.path.join(releases, live), target)
+    switch(meta["to"])
+    say("current now serves release " + meta["to"])
+
+
+def run():
+    if os.geteuid() == 0:
+        raise Refused("must not run as root")
+    if not os.path.isabs(BASE):
+        raise Refused("BASE must be an absolute path")
+    if sys.stdin.isatty():
+        raise Refused("expects a .tar.gz bundle on stdin")
+    for number in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):
+        signal.signal(number, interrupted)
+    releases = releases_dir()
+    incoming = ".incoming-" + uuid.uuid4().hex
+    staging = os.path.join(releases, incoming)
+    os.mkdir(staging, 0o700)
+    try:
+        total, entries = unpack(staging)
+        say("bundle unpacked: %d entries, %d bytes" % (entries, total))
+        meta = read_meta(staging)
+        handle = lock()
+        try:
+            clear_stale(releases, incoming)
+            if meta["action"] == "deploy":
+                deploy(staging, meta)
+            else:
+                if os.path.lexists(os.path.join(staging, SITE)):
+                    raise Refused("a rollback bundle must not contain " + SITE)
+                rollback(meta)
+        finally:
+            os.close(handle)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def main():
+    try:
+        run()
+    except Refused as error:
+        warn(str(error))
+        return 1
+    except OSError as error:
+        warn("failed: " + os.strerror(error.errno or 0))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
