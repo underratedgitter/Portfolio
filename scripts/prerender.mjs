@@ -17,7 +17,7 @@ try {
     path,
     html.replace('</head>', () => `${jsonLdScript(personJsonLd())}</head>`).replace(marker, () => `<div id="root">${markup}</div>`),
   )
-  await writeFile(new URL('../dist/sitemap.xml', import.meta.url), sitemapXml(new Date().toISOString().slice(0, 10)))
+  await writeFile(new URL('../dist/sitemap.xml', import.meta.url), sitemapXml())
 } finally {
   await server.close()
 }

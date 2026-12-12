@@ -22,6 +22,10 @@ test('JSON-LD cannot close its script element early', () => {
   assert.equal(JSON.parse(body).name, '</script><script>alert(1)</script>')
 })
 
+test('omit lastmod when the content date is unknown', () => {
+  assert.doesNotMatch(sitemapXml(), /<lastmod>/)
+})
+
 test('the sitemap lists the homepage and the HTML résumé', () => {
   const xml = sitemapXml('2026-12-08')
   assert.deepEqual(PAGES, ['/', '/resume/'])

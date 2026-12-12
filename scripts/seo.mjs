@@ -31,6 +31,7 @@ export function jsonLdScript(data) {
 }
 
 export function sitemapXml(lastmod) {
-  const urls = PAGES.map((page) => `  <url>\n    <loc>${ORIGIN}${page}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`)
+  const date = lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ''
+  const urls = PAGES.map((page) => `  <url>\n    <loc>${ORIGIN}${page}</loc>\n${date}  </url>`)
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
 }
