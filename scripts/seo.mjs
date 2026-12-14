@@ -12,7 +12,6 @@ export function personJsonLd() {
     jobTitle: 'DevOps, Cloud & Site Reliability Engineer',
     url: `${ORIGIN}/`,
     image: `${ORIGIN}/og-image.png`,
-    email: profile.email,
     ...(current && { worksFor: { '@type': 'Organization', name: current.org } }),
     sameAs: [profile.github, profile.linkedin, profile.leetcode],
     alumniOf: { '@type': 'CollegeOrUniversity', name: education.school.split(',')[0] },

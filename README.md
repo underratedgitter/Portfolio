@@ -59,4 +59,4 @@ The reference Nginx configuration in `deploy/nginx-portfolio.conf` mirrors the l
 - The link preview image is `public/og-image.png` (1200×630).
 
 - The résumé is served from `public/Suraj_Patel_Resume.pdf` (path set once as `profile.resume` in `src/data/content.ts`) and linked from the nav bar, the hero and the about section — replace that file to update it.
-- Update social links, email, location and bio text in `src/data/content.ts`. The hero's "Currently" field follows whichever experience entry has `status: "current"`.
+- Update social links, location and bio text in `src/data/content.ts`. The email address is stored encoded in `src/data/contact.ts` (so it is not in the built HTML or the résumé page) and is decoded only when a contact button is used; `tests/contact.test.mjs` fails if it appears in `dist/`. This stops scrapers that read markup, not one that runs the page and clicks. The résumé PDF is a separate file and may still contain it. The hero's "Currently" field follows whichever experience entry has `status: "current"`.

@@ -1,15 +1,17 @@
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 
 export function PillLink({
   href,
   children,
   external,
   variant = "outline",
+  onClick,
 }: {
   href: string;
   children: ReactNode;
   external?: boolean;
   variant?: "outline" | "solid";
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const styles =
     variant === "solid"
@@ -19,6 +21,7 @@ export function PillLink({
   return (
     <a
       href={href}
+      onClick={onClick}
       target={external ? "_blank" : undefined}
       rel={external ? "noreferrer" : undefined}
       className={`inline-block rounded-full border border-white px-5 py-2.5 text-[15px] font-normal leading-none transition-colors duration-300 ${styles}`}

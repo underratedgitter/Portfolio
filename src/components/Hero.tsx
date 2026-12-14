@@ -125,7 +125,7 @@ export function Hero() {
             I build the <em>pipelines</em> that ship code, the <em>telemetry</em> that says it broke, and the <em>systems</em> that work out why.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <PillLink href={`mailto:${profile.email}`} variant="solid">
+            <PillLink href="#contact" variant="solid">
               Start a conversation
             </PillLink>
             <PillLink href={profile.resume} external>
