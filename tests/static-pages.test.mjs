@@ -41,3 +41,24 @@ test('the 404 page is not indexed and has no canonical URL', async () => {
   assert.match(html, /<meta name="robots" content="noindex"/);
   assert.doesNotMatch(html, /rel="canonical"/);
 });
+
+for (const [id, name, repo] of [['societyos', 'SocietyOS', 'SocietyOS'], ['aegis', 'Aegis', 'Aegis'], ['mailroom', 'Mailroom', 'Mailroom-']]) {
+  test(`the ${name} case study is a complete page without JavaScript`, async () => {
+    const html = await readFile(new URL(`../dist/work/${id}/index.html`, import.meta.url), 'utf8');
+    assert.match(html, new RegExp(`<h1[^>]*>${name}</h1>`));
+    for (const heading of ['Overview', 'Problem', 'What I built', 'How it works', 'Stack']) {
+      assert.match(html, new RegExp(`<h2[^>]*>${heading}</h2>`), `${heading} is missing`);
+    }
+    assert.match(html, /<ol>(<li>[^]*?<\/li>)+<\/ol>/);
+    assert.ok(html.includes(`href="https://github.com/underratedgitter/${repo}"`));
+    assert.ok(html.includes(`<link rel="canonical" href="https://thepatelsuraj.dev/work/${id}/"/>`));
+    assert.match(html, /<meta name="description" content="[^"]{40,}"/);
+    assert.doesNotMatch(html, /<script\b/i);
+  });
+}
+
+test('each featured project on the homepage links to its case study', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+  for (const id of ['societyos', 'aegis', 'mailroom']) assert.ok(html.includes(`href="/work/${id}/"`), id);
+  assert.doesNotMatch(html, /href="\/work\/(terraform|rag|drift)\//);
+});
