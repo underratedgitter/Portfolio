@@ -97,7 +97,7 @@ test('inline scripts fit the Content-Security-Policy in the Nginx reference conf
 })
 
 test('ids are unique, ARIA references resolve and new-tab links cannot reach the opener', async () => {
-  for (const page of ['index.html', 'resume/index.html', '404.html']) {
+  for (const page of [...PAGES.map(pagePath), '404.html']) {
     const html = await readFile(new URL(`../dist/${page}`, import.meta.url), 'utf8')
     const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map(([, id]) => id)
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], `${page}: duplicate ids`)

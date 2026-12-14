@@ -22,9 +22,9 @@ test('JSON-LD cannot close its script element early', () => {
   assert.equal(JSON.parse(body).name, '</script><script>alert(1)</script>')
 })
 
-test('the sitemap lists the homepage and the HTML résumé', () => {
+test('the sitemap lists the homepage, the résumé and a case study per featured project', () => {
   const xml = sitemapXml('2026-12-08')
-  assert.deepEqual(PAGES, ['/', '/resume/'])
+  assert.deepEqual(PAGES, ['/', '/resume/', '/work/societyos/', '/work/aegis/', '/work/mailroom/'])
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/)
   for (const page of PAGES) {
     assert.ok(xml.includes(`<loc>https://thepatelsuraj.dev${page}</loc>`), page)

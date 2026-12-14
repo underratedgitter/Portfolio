@@ -49,6 +49,9 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
         </h3>
         <p className="display mt-3 text-[1.5rem] italic leading-[1.05] text-white/70">{project.tagline}</p>
         <div className="mt-4 flex gap-5">
+          <a href={`/work/${project.id}/`} className="label border-b border-white/40 pb-1 transition-colors hover:border-white">
+            Case study →
+          </a>
           <a href={project.href} target="_blank" rel="noreferrer" className="label border-b border-white/40 pb-1 transition-colors hover:border-white">
             Code ↗
           </a>

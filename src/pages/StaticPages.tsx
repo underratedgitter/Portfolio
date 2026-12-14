@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { certifications, education, experience, profile, projects, siteOrigin, skillGroups } from "../data/content";
+import { certifications, education, experience, profile, projects, siteOrigin, skillGroups, type Project } from "../data/content";
 
 type Meta = { path: string; description: string } | { noindex: true };
 
-function Page({ title, meta, children }: { title: string; meta: Meta; children: ReactNode }) {
+function Page({ title, meta, ogType = "profile", children }: { title: string; meta: Meta; ogType?: string; children: ReactNode }) {
   const fullTitle = `${title} — Suraj Patel`;
   return (
     <html lang="en">
@@ -18,7 +18,7 @@ function Page({ title, meta, children }: { title: string; meta: Meta; children: 
           <>
             <meta name="description" content={meta.description} />
             <link rel="canonical" href={`${siteOrigin}${meta.path}`} />
-            <meta property="og:type" content="profile" />
+            <meta property="og:type" content={ogType} />
             <meta property="og:site_name" content="Suraj Patel" />
             <meta property="og:url" content={`${siteOrigin}${meta.path}`} />
             <meta property="og:title" content={fullTitle} />
@@ -102,6 +102,53 @@ export function ResumePage() {
         <section aria-labelledby="certifications">
           <h2 id="certifications">Certifications &amp; contributions</h2>
           <ul>{certifications.map((item) => <li key={item.name}>{item.name} — {item.org}</li>)}</ul>
+        </section>
+      </main>
+    </Page>
+  );
+}
+
+export function CaseStudyPage({ project }: { project: Project }) {
+  return (
+    <Page title={project.name} meta={{ path: `/work/${project.id}/`, description: project.description }} ogType="article">
+      <main className="sheet">
+        <nav className="topnav" aria-label="Page navigation">
+          <a href="/#work">Portfolio</a>
+          <a href="/resume/">Résumé</a>
+        </nav>
+        <header className="intro">
+          <p className="eyebrow">Case study · {project.year}</p>
+          <h1>{project.name}</h1>
+          <p>{project.tagline}</p>
+          <div className="contact-links">
+            <a href={project.href}>Code</a>
+            {project.demo && <a href={project.demo}>Live demo</a>}
+          </div>
+        </header>
+        <section aria-labelledby="overview">
+          <h2 id="overview">Overview</h2>
+          <p>{project.description}</p>
+        </section>
+        {project.problem && (
+          <section aria-labelledby="problem">
+            <h2 id="problem">Problem</h2>
+            <p>{project.problem}</p>
+          </section>
+        )}
+        {project.built && (
+          <section aria-labelledby="built">
+            <h2 id="built">What I built</h2>
+            <p>{project.built}</p>
+          </section>
+        )}
+        <section aria-labelledby="how">
+          <h2 id="how">How it works</h2>
+          <ol>{project.how.map((step) => <li key={step}>{step}</li>)}</ol>
+          {project.details.map((detail) => <p key={detail}>{detail}</p>)}
+        </section>
+        <section aria-labelledby="stack">
+          <h2 id="stack">Stack</h2>
+          <p>{project.stack.join(" · ")}</p>
         </section>
       </main>
     </Page>
