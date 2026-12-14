@@ -76,13 +76,13 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
         <dl className="mt-5 max-w-[54ch] space-y-4 text-[15px] leading-[1.55] text-white/70">
           {project.problem && (
             <div>
-              <dt className="label text-white/45">Problem</dt>
+              <dt className="label text-white/60">Problem</dt>
               <dd className="mt-1">{project.problem}</dd>
             </div>
           )}
           {project.built && (
             <div>
-              <dt className="label text-white/45">What I built</dt>
+              <dt className="label text-white/60">What I built</dt>
               <dd className="mt-1">{project.built}</dd>
             </div>
           )}
@@ -96,7 +96,7 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
           <ol className="space-y-3">
             {project.how.map((step, i) => (
               <li key={step} className="grid grid-cols-[2.25rem_1fr]">
-                <span className="label pt-[3px] text-white/45">{String(i + 1).padStart(2, "0")}</span>
+                <span className="label pt-[3px] text-white/60">{String(i + 1).padStart(2, "0")}</span>
                 <span>{step}</span>
               </li>
             ))}
