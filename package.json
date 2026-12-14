@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b",
     "og": "node scripts/og-images.mjs",
+    "resume:pdf": "node scripts/resume-pdf.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "preview": "vite preview"
   },
