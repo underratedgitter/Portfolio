@@ -77,6 +77,10 @@ export type Project = {
   demo?: string;
   stack: string[];
   description: string;
+  /** The problem it answers, in a sentence or two. Featured projects only. */
+  problem?: string;
+  /** What I built, as opposed to what it does. Featured projects only. */
+  built?: string;
   /** How it works, in order. Featured projects show these as numbered steps; the rest show them as one line. */
   how: string[];
   details: string[];
@@ -84,6 +88,32 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    id: "societyos",
+    name: "SocietyOS",
+    year: "2026",
+    tagline: "Gate access platform",
+    href: "https://github.com/underratedgitter/SocietyOS",
+    stack: ["Next.js", "NestJS", "Expo", "PostgreSQL", "Redis", "MQTT", "Docker", "Nginx"],
+    description:
+      "Gate access for housing societies: residents issue time-limited PIN or QR passes, and guards, a kiosk, gate controllers and biometric terminals verify them server-side, with every decision in an append-only log.",
+    problem:
+      "Visitor entry at a housing society runs on paper registers and phone calls to residents, so there is no proof of who let whom in, and a shared PIN can be reused.",
+    built:
+      "All of it: the Next.js web app, the NestJS API, the Expo mobile app, the edge connector for biometric terminals and a virtual gate controller, plus the Docker, Nginx and monitoring stack and the CI that tests it against real Postgres, Redis and Mosquitto.",
+    how: [
+      "Invite: a resident picks a visitor, arrival window, gate and use limit; the PIN or QR is HMAC-hashed at rest and shown exactly once.",
+      "Approve: delivery and cab passes wait until a resident or guard approves them.",
+      "Verify: the server checks tenant scope, gate, window, remaining uses and revocation.",
+      "Redeem: one conditional UPDATE inside a transaction consumes a use, so concurrent scans cannot spend a pass twice.",
+      "Open: the gate gets an HMAC-signed, nonce-bound MQTT command that expires in 30 seconds.",
+    ],
+    details: [
+      "A pnpm monorepo: Next.js web app, NestJS API, Expo mobile app, an edge connector for biometric terminals, and a virtual gate controller.",
+      "Containerised behind Nginx with Prometheus, Grafana, Alertmanager and an ops runbook; CI tests against real Postgres, Redis and Mosquitto, and tagged releases push images with SBOMs to GHCR.",
+    ],
+    featured: true,
+  },
   {
     id: "aegis",
     name: "Aegis",
@@ -93,6 +123,10 @@ export const projects: Project[] = [
     stack: ["Python", "FastAPI", "Prometheus", "Loki", "Grafana", "Kubernetes"],
     description:
       "Turns Prometheus and Loki signals into one incident per root cause, investigates it against metrics, logs and runbooks, and proposes a bounded fix that runs only after a named person approves it.",
+    problem:
+      "On-call engineers get a page per symptom and spend the first minutes joining metrics, logs and runbooks by hand, and automation that fixes things on its own is hard to trust.",
+    built:
+      "The detector, the correlation into one incident per root cause, the deterministic and optional AI investigators, the approval-gated fixer with idempotency keys, the verification loop, and the multi-arch release and Kubernetes smoke-test pipeline.",
     how: [
       "Detect: thresholds that must hold for several cycles, a rolling z-score per signal, and an SLO burn-rate alert.",
       "Correlate: checkout errors caused by a failing inventory service become one dependency incident, not two.",
@@ -107,24 +141,26 @@ export const projects: Project[] = [
     featured: true,
   },
   {
-    id: "societyos",
-    name: "SocietyOS",
+    id: "mailroom",
+    name: "Mailroom",
     year: "2026",
-    tagline: "Gate access platform",
-    href: "https://github.com/underratedgitter/SocietyOS",
-    stack: ["Next.js", "NestJS", "Expo", "PostgreSQL", "Redis", "MQTT", "Docker", "Nginx"],
+    tagline: "Self-hosted newsletters",
+    href: "https://github.com/underratedgitter/Mailroom-",
+    stack: ["Node.js", "Docker", "GHCR", "SMTP"],
     description:
-      "Gate access for housing societies: residents issue time-limited PIN or QR passes, and guards, a kiosk, gate controllers and biometric terminals verify them server-side, with every decision in an append-only log.",
+      "Sends a newsletter from your own mailbox over your own SMTP, with templates, real previews, scheduling and resumable sends. No tracking pixels and no rewritten links.",
+    problem:
+      "Newsletter services ask for a subscription, track opens and rewrite your links, while a plain SMTP script has no previews, no pacing and no way to resume a half-finished send.",
+    built:
+      "The sender end to end: mailbox setup with a connection test, templates and per-recipient previews, CSV import, suppression, delivery caps, resumable sends, and a non-root Docker image on GHCR.",
     how: [
-      "Invite: a resident picks a visitor, arrival window, gate and use limit; the PIN or QR is HMAC-hashed at rest and shown exactly once.",
-      "Approve: delivery and cab passes wait until a resident or guard approves them.",
-      "Verify: the server checks tenant scope, gate, window, remaining uses and revocation.",
-      "Redeem: one conditional UPDATE inside a transaction consumes a use, so concurrent scans cannot spend a pass twice.",
-      "Open: the gate gets an HMAC-signed, nonce-bound MQTT command that expires in 30 seconds.",
+      "Connect: enter your mailbox and SMTP details; Mailroom tests the connection before saving them.",
+      "Compose: pick an HTML template, add recipients from a CSV or a pasted list, and preview each personalised message.",
+      "Send: suppressed addresses are filtered out, and hourly, per-domain and daily caps pace delivery.",
+      "Resume: every outcome is recorded in sent.jsonl, so an interrupted send picks up where it stopped.",
     ],
     details: [
-      "A pnpm monorepo: Next.js web app, NestJS API, Expo mobile app, an edge connector for biometric terminals, and a virtual gate controller.",
-      "Containerised behind Nginx with Prometheus, Grafana, Alertmanager and an ops runbook; CI tests against real Postgres, Redis and Mosquitto, and tagged releases push images with SBOMs to GHCR.",
+      "v2.1.0 ships a non-root Docker image on GHCR; the container needs a scrypt-hashed password and TLS unless TLS ends at a reverse proxy.",
     ],
     featured: true,
   },
@@ -145,45 +181,7 @@ export const projects: Project[] = [
       "CI: fmt, validate, tflint and a Trivy scan on every change, and a plan of the dev environment on every pull request.",
     ],
     details: ["No SSH anywhere: no key pair and no port 22; hosts are reached through SSM."],
-    featured: true,
-  },
-  {
-    id: "rag",
-    name: "RAG Teaching Assistant",
-    year: "2026",
-    tagline: "Ask your lecture videos",
-    href: "https://github.com/underratedgitter/RAG-teaching-assistant",
-    stack: ["Python", "faster-whisper", "Ollama", "NumPy", "Tkinter"],
-    description:
-      "Drop lecture videos in, ask a question, and get an answer grounded in what was said, with the timestamp where it was said. Runs entirely offline: no API key, nothing leaves the laptop.",
-    how: [
-      "Extract: ffmpeg pulls the audio in parallel and skips anything already converted.",
-      "Transcribe: faster-whisper keeps each segment's timestamps, at 18–27× realtime on a plain CPU, and uses CUDA when it is there.",
-      "Chunk and embed: segments merge into ~150-word chunks with a 30-word overlap, embedded with nomic-embed-text and cached per file.",
-      "Answer: the 8 closest chunks above 0.3 cosine similarity go to qwen2.5:1.5b, and the answer cites each lecture and M:SS range it used.",
-    ],
-    details: [],
-    featured: true,
-  },
-  {
-    id: "mailroom",
-    name: "Mailroom",
-    year: "2026",
-    tagline: "Self-hosted newsletters",
-    href: "https://github.com/underratedgitter/Mailroom-",
-    stack: ["Node.js", "Docker", "GHCR", "SMTP"],
-    description:
-      "Sends a newsletter from your own mailbox over your own SMTP, with templates, real previews, scheduling and resumable sends. No tracking pixels and no rewritten links.",
-    how: [
-      "Connect: enter your mailbox and SMTP details; Mailroom tests the connection before saving them.",
-      "Compose: pick an HTML template, add recipients from a CSV or a pasted list, and preview each personalised message.",
-      "Send: suppressed addresses are filtered out, and hourly, per-domain and daily caps pace delivery.",
-      "Resume: every outcome is recorded in sent.jsonl, so an interrupted send picks up where it stopped.",
-    ],
-    details: [
-      "v2.1.0 ships a non-root Docker image on GHCR; the container needs a scrypt-hashed password and TLS unless TLS ends at a reverse proxy.",
-    ],
-    featured: true,
+    featured: false,
   },
   {
     id: "drift",
@@ -201,7 +199,25 @@ export const projects: Project[] = [
       "Verify: each file is checked against its BLAKE3 digest before it appears in Downloads › Drift.",
     ],
     details: ["A universal macOS app (v0.3.0): Tauri 2 around a Rust engine; browser tests drive two real engines end to end."],
-    featured: true,
+    featured: false,
+  },
+  {
+    id: "rag",
+    name: "RAG Teaching Assistant",
+    year: "2026",
+    tagline: "Ask your lecture videos",
+    href: "https://github.com/underratedgitter/RAG-teaching-assistant",
+    stack: ["Python", "faster-whisper", "Ollama", "NumPy", "Tkinter"],
+    description:
+      "Drop lecture videos in, ask a question, and get an answer grounded in what was said, with the timestamp where it was said. Runs entirely offline: no API key, nothing leaves the laptop.",
+    how: [
+      "Extract: ffmpeg pulls the audio in parallel and skips anything already converted.",
+      "Transcribe: faster-whisper keeps each segment's timestamps, at 18–27× realtime on a plain CPU, and uses CUDA when it is there.",
+      "Chunk and embed: segments merge into ~150-word chunks with a 30-word overlap, embedded with nomic-embed-text and cached per file.",
+      "Answer: the 8 closest chunks above 0.3 cosine similarity go to qwen2.5:1.5b, and the answer cites each lecture and M:SS range it used.",
+    ],
+    details: [],
+    featured: false,
   },
   {
     id: "meridian",
