@@ -48,13 +48,32 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
           </a>
         </h3>
         <p className="display mt-3 text-[1.5rem] italic leading-[1.05] text-white/70">{project.tagline}</p>
-        {project.demo && (
-          <a href={project.demo} target="_blank" rel="noreferrer" className="label mt-4 self-start border-b border-white/40 pb-1 transition-colors hover:border-white">
-            Live demo ↗
+        <div className="mt-4 flex gap-5">
+          <a href={project.href} target="_blank" rel="noreferrer" className="label border-b border-white/40 pb-1 transition-colors hover:border-white">
+            Code ↗
           </a>
-        )}
+          {project.demo && (
+            <a href={project.demo} target="_blank" rel="noreferrer" className="label border-b border-white/40 pb-1 transition-colors hover:border-white">
+              Live demo ↗
+            </a>
+          )}
+        </div>
 
         <p className="mt-8 max-w-[54ch] text-[15px] leading-[1.55] text-white/85">{project.description}</p>
+        <dl className="mt-5 max-w-[54ch] space-y-4 text-[15px] leading-[1.55] text-white/70">
+          {project.problem && (
+            <div>
+              <dt className="label text-white/45">Problem</dt>
+              <dd className="mt-1">{project.problem}</dd>
+            </div>
+          )}
+          {project.built && (
+            <div>
+              <dt className="label text-white/45">What I built</dt>
+              <dd className="mt-1">{project.built}</dd>
+            </div>
+          )}
+        </dl>
 
         {/* Always in the DOM so aria-controls has a real target; `hidden` only hides it. */}
         <div
@@ -105,7 +124,7 @@ export function Projects() {
 
   return (
     <section>
-      <LabelCell id="work" align="end" note={`${featured.length} case studies, ${more.length} smaller builds`} title="Selected work" />
+      <LabelCell id="work" align="end" note={`${featured.length} featured, ${more.length} smaller builds`} title="Selected work" />
 
       {featured.map((project, i) => (
         <Reveal key={project.id}>
@@ -133,7 +152,7 @@ export function Projects() {
               </h3>
               <div className="col-start-2 mt-2 sm:col-start-3 sm:mt-0">
                 <p className="text-[15px] text-white/70">{project.tagline}</p>
-                <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.55] text-white/55">{project.how.join(" ")}</p>
+                <p className="mt-2 max-w-[60ch] text-[14px] leading-[1.55] text-white/55">{project.description}</p>
               </div>
               <div className="col-start-2 mt-3 flex gap-5 sm:col-start-4 sm:mt-0 sm:justify-end">
                 <a href={project.href} target="_blank" rel="noreferrer" className="label border-b border-white/40 pb-1 transition-colors hover:border-white">

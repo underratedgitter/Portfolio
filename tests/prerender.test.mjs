@@ -40,13 +40,25 @@ test('every project is listed, every case study has its own diagram and steps', 
   for (const name of ['Aegis', 'SocietyOS', 'Terraform AWS ECS Platform', 'RAG Teaching Assistant', 'Mailroom', 'Drift', 'Meridian Chronometer', 'Event Horizon', 'Text-to-Audio Generator']) {
     assert.ok(html.includes(`>${name}<`), `${name} is missing`)
   }
-  for (const plate of ['Incident flow', 'Visitor to gate', 'AWS environment', 'Lecture to answer', 'Campaign to inbox', 'Mac to Mac']) {
+  for (const plate of ['Incident flow', 'Visitor to gate', 'Campaign to inbox']) {
     assert.ok(html.includes(`aria-label="${plate} diagram"`), `${plate} diagram is missing`)
   }
   assert.doesNotMatch(html, /architecture plate pending/)
-  assert.equal(html.match(/How it works/g)?.length, 6)
+  assert.equal(html.match(/How it works/g)?.length, 3)
   assert.ok(html.includes('href="https://underratedgitter.github.io/Meridian-Chronometer/"'))
   assert.ok(html.includes('href="https://underratedgitter.github.io/Event-Horizon/"'))
+})
+
+test('SocietyOS, Aegis and Mailroom come first, each with its problem, what was built, and links', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const order = ['SocietyOS', 'Aegis', 'Mailroom', 'Terraform AWS ECS Platform'].map((name) => html.search(new RegExp(`<h3[^>]*><a[^>]*>${name}<`)))
+  assert.ok(order.every((position) => position > 0), 'a featured project is missing')
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'featured projects are out of order')
+  assert.equal(html.match(/>Problem</g)?.length, 3)
+  assert.equal(html.match(/>What I built</g)?.length, 3)
+  for (const repo of ['SocietyOS', 'Aegis', 'Mailroom-']) {
+    assert.ok(html.includes(`href="https://github.com/underratedgitter/${repo}"`), `${repo} link is missing`)
+  }
 })
 
 test('reduced-motion visitors see the hero at once, before and during hydration', async () => {
