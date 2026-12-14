@@ -52,7 +52,6 @@ export function ResumePage() {
           <h1>Suraj Patel</h1>
           <p>{profile.location}</p>
           <div className="contact-links">
-            <a href={`mailto:${profile.email}`}>{profile.email}</a>
             <a href={profile.github}>GitHub</a>
             <a href={profile.linkedin}>LinkedIn</a>
           </div>

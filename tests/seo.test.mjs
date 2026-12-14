@@ -7,7 +7,7 @@ test('person JSON-LD is derived from the site content', () => {
   const person = personJsonLd()
   const current = experience.find((item) => item.status === 'current')
   assert.equal(person['@type'], 'Person')
-  assert.equal(person.email, profile.email)
+  assert.equal('email' in person, false)
   assert.deepEqual(person.sameAs, [profile.github, profile.linkedin, profile.leetcode])
   assert.equal(person.worksFor.name, current?.org)
   assert.ok(education.school.startsWith(person.alumniOf.name))

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { profile } from "../data/content";
+import { ENQUIRIES, emailAddress, enquiryHref, type Enquiry } from "../data/contact";
 import { PillLink } from "./PillLink";
 import { Reveal } from "./Reveal";
 import { Rule } from "./Rule";
@@ -13,7 +14,7 @@ function CopyEmailButton() {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(profile.email);
+      await navigator.clipboard.writeText(emailAddress());
       setState("copied");
     } catch {
       setState("failed");
@@ -30,7 +31,7 @@ function CopyEmailButton() {
       aria-live="polite"
       className="inline-block rounded-full border border-white px-5 py-2.5 text-[15px] font-normal leading-none text-white transition-colors duration-300 hover:bg-white hover:text-black"
     >
-      {state === "copied" ? "Copied ✓" : state === "failed" ? profile.email : "Copy email"}
+      {state === "copied" ? "Copied ✓" : state === "failed" ? emailAddress() : "Copy email"}
     </button>
   );
 }
@@ -48,17 +49,27 @@ export function Contact() {
             Open to DevOps, cloud, and SRE roles, including onsite in Surat, and interesting infrastructure problems in general.
           </p>
 
-          <p className="display mt-10 text-[1.6rem] leading-none sm:text-[2rem]">
-            <a href={`mailto:${profile.email}`} className="border-b border-white/40 pb-1 transition-colors duration-200 hover:border-white">
-              {profile.email}
-            </a>
-          </p>
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <PillLink href={`mailto:${profile.email}`} variant="solid">
-              Email me
-            </PillLink>
+          <div className="mt-10 flex flex-wrap gap-3">
+            {(Object.keys(ENQUIRIES) as Enquiry[]).map((kind) => (
+              <PillLink
+                key={kind}
+                // Without JavaScript the link goes to LinkedIn; with it, it opens a drafted email.
+                href={profile.linkedin}
+                variant="solid"
+                onClick={(event) => {
+                  event.preventDefault();
+                  window.location.href = enquiryHref(kind);
+                }}
+              >
+                {ENQUIRIES[kind].label}
+              </PillLink>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3">
             <CopyEmailButton />
+            <PillLink href={profile.linkedin} external>
+              LinkedIn <span aria-hidden>↗</span>
+            </PillLink>
           </div>
         </div>
       </Reveal>
