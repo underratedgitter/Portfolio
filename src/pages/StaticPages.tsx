@@ -3,7 +3,7 @@ import { actionsUrl, repoStats } from "../data/repo-stats";
 import { describeStats } from "../data/repo-stats-format";
 import { certifications, education, experience, profile, projects, siteOrigin, skillGroups, type Project } from "../data/content";
 
-type Meta = { path: string; description: string } | { noindex: true };
+type Meta = { path: string; description: string; image: string } | { noindex: true };
 
 function Page({ title, meta, ogType = "profile", children }: { title: string; meta: Meta; ogType?: string; children: ReactNode }) {
   const fullTitle = `${title} — Suraj Patel`;
@@ -25,7 +25,12 @@ function Page({ title, meta, ogType = "profile", children }: { title: string; me
             <meta property="og:url" content={`${siteOrigin}${meta.path}`} />
             <meta property="og:title" content={fullTitle} />
             <meta property="og:description" content={meta.description} />
-            <meta property="og:image" content={`${siteOrigin}/og-image.png`} />
+            <meta property="og:image" content={`${siteOrigin}${meta.image}`} />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            <meta property="og:image:alt" content={`${fullTitle}`} />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:image" content={`${siteOrigin}${meta.image}`} />
           </>
         )}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -41,7 +46,7 @@ const RESUME_DESCRIPTION =
 
 export function ResumePage() {
   return (
-    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION }}>
+    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION, image: "/og/resume.png" }}>
       <main className="sheet">
         <nav className="topnav" aria-label="Page navigation">
           <a href="/">Portfolio</a>
@@ -111,7 +116,7 @@ export function ResumePage() {
 
 export function CaseStudyPage({ project }: { project: Project }) {
   return (
-    <Page title={project.name} meta={{ path: `/work/${project.id}/`, description: project.description }} ogType="article">
+    <Page title={project.name} meta={{ path: `/work/${project.id}/`, description: project.description, image: `/og/${project.id}.png` }} ogType="article">
       <main className="sheet">
         <nav className="topnav" aria-label="Page navigation">
           <a href="/#work">Portfolio</a>
