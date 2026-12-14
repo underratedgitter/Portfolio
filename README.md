@@ -13,6 +13,10 @@ npm install
 npm run dev    # Vite dev server on http://localhost:5173
 ```
 
+## Repository status
+
+`npm run build` first runs `scripts/repo-stats.mjs`, which asks GitHub for the latest CI state of the featured repositories and counts the test cases in their test files (GitHub publishes no test count, so this is a pattern count, close to but not exactly a runner's). The result goes to `src/data/generated/repo-stats.json` (git-ignored) and shows on the homepage and case-study pages with the date it was read. It uses `GITHUB_TOKEN` when set (CI sets it) and otherwise the anonymous rate limit; offline, the last figures stay and nothing is invented. The figures are fixed at build time, so they refresh with each deploy.
+
 ## Lint
 
 ```bash

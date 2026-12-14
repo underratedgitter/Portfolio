@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { actionsUrl, repoStats } from "../data/repo-stats";
+import { describeStats } from "../data/repo-stats-format";
 import { certifications, education, experience, profile, projects, siteOrigin, skillGroups, type Project } from "../data/content";
 
 type Meta = { path: string; description: string } | { noindex: true };
@@ -124,6 +126,9 @@ export function CaseStudyPage({ project }: { project: Project }) {
             <a href={project.href}>Code</a>
             {project.demo && <a href={project.demo}>Live demo</a>}
           </div>
+          {describeStats(repoStats[project.id]) && (
+            <p className="meta"><a href={actionsUrl(repoStats[project.id])}>{describeStats(repoStats[project.id])}</a></p>
+          )}
         </header>
         <section aria-labelledby="overview">
           <h2 id="overview">Overview</h2>
