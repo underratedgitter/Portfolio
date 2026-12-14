@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { projects, type Project } from "../data/content";
+import { actionsUrl, repoStats } from "../data/repo-stats";
+import { describeStats } from "../data/repo-stats-format";
 import { LabelCell } from "./LabelCell";
 import { ProjectPlate } from "./ProjectPlate";
 import { Reveal } from "./Reveal";
@@ -61,6 +63,14 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
             </a>
           )}
         </div>
+
+        {describeStats(repoStats[project.id]) && (
+          <p className="label mt-4 text-white/55">
+            <a href={actionsUrl(repoStats[project.id])} target="_blank" rel="noreferrer" className="border-b border-white/30 hover:border-white">
+              {describeStats(repoStats[project.id])}
+            </a>
+          </p>
+        )}
 
         <p className="mt-8 max-w-[54ch] text-[15px] leading-[1.55] text-white/85">{project.description}</p>
         <dl className="mt-5 max-w-[54ch] space-y-4 text-[15px] leading-[1.55] text-white/70">

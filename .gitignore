@@ -25,3 +25,6 @@ dist-ssr
 
 # Local tool files
 .claudeignore
+
+# Generated at build time by scripts/repo-stats.mjs
+src/data/generated/
