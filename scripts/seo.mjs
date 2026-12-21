@@ -9,7 +9,7 @@ export function personJsonLd() {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name: 'Suraj Patel',
-    jobTitle: 'DevOps, Cloud & Site Reliability Engineer',
+    jobTitle: 'IAM Intern',
     url: `${ORIGIN}/`,
     image: `${ORIGIN}/og-image.png`,
     email: profile.email,
@@ -21,7 +21,7 @@ export function personJsonLd() {
       addressLocality: profile.location.split(',')[0],
       addressCountry: 'IN',
     },
-    knowsAbout: ['Kubernetes', 'Docker', 'Terraform', 'AWS', 'GitHub Actions', 'Prometheus', 'Grafana', 'Site Reliability Engineering'],
+    knowsAbout: ['Kubernetes', 'Docker', 'Terraform', 'AWS', 'GitHub Actions', 'Prometheus', 'Grafana', 'Identity and Access Management', 'SSO', 'Okta'],
   }
 }
 

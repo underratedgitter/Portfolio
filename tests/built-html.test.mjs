@@ -9,6 +9,40 @@ const read = (path) => readFile(new URL(path, dist), 'utf8')
 const pagePath = (page) => (page.endsWith('/') ? `${page.slice(1)}index.html` : page.slice(1))
 const pages = [...PAGES.map(pagePath), '404.html']
 
+test('the homepage is titled, described and structured for the name "Suraj Patel"', async () => {
+  const html = await read('index.html')
+  const title = 'Suraj Patel | IAM Intern at North Star Identity'
+  const description = html.match(/name="description"\s+content="([^"]+)"/)?.[1] ?? ''
+  assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1], title)
+  assert.ok(description.startsWith('Suraj Patel') && description.length < 160, description)
+  for (const word of ['IAM', 'DevOps', 'AWS']) assert.ok(description.includes(word), word)
+  assert.equal(html.match(/<h1[\s>]/g)?.length, 1)
+  assert.match(html, /<h1[^>]*>[\s\S]*Suraj Patel[\s\S]*<\/h1>/)
+  assert.match(html, /<link rel="canonical" href="https:\/\/thepatelsuraj\.dev\/"/)
+  assert.doesNotMatch(html, /noindex/i)
+  for (const prefix of ['og:', 'twitter:']) {
+    const attr = prefix === 'og:' ? 'property' : 'name'
+    assert.match(html, new RegExp(`${attr}="${prefix}title"\\s+content="${title}"`))
+    assert.match(html, new RegExp(`${attr}="${prefix}description"\\s+content="${description}"`))
+    assert.match(html, new RegExp(`${attr}="${prefix}image"`))
+  }
+  assert.match(html, /property="og:url"\s+content="https:\/\/thepatelsuraj\.dev\/"/)
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1] ?? 'null')
+  assert.equal(ld.name, 'Suraj Patel')
+  assert.equal(ld.jobTitle, 'IAM Intern')
+  assert.equal(ld.worksFor.name, 'North Star Identity')
+  assert.ok(ld.sameAs.includes('https://www.linkedin.com/in/thepatelsuraj'))
+  assert.ok(ld.sameAs.includes('https://github.com/underratedgitter'))
+  assert.match(html, /href="https:\/\/www\.linkedin\.com\/in\/thepatelsuraj"/)
+})
+
+test('robots.txt allows indexing and points at the sitemap', async () => {
+  const robots = await read('robots.txt')
+  assert.match(robots, /^Allow: \/$/m)
+  assert.doesNotMatch(robots, /^Disallow: \/\s*$/m)
+  assert.match(robots, /^Sitemap: https:\/\/thepatelsuraj\.dev\/sitemap\.xml$/m)
+})
+
 // The vhost sends the policy through a `map` ($portfolio_csp); its quoted default value is the page policy.
 function cspFromNginxConf(conf) {
   const policies = [...conf.matchAll(/"(default-src [^"]*)"/g)].map(([, policy]) => policy)
