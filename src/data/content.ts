@@ -10,7 +10,7 @@ export const profile = {
   resume: "/Suraj_Patel_Resume.pdf",
   location: "Bharuch / Surat, India",
   bio: [
-    "Final-year B.Tech CSE student (2027) and DevOps/SRE intern who owns two production systems end to end: self-managed infrastructure, CI/CD with automatic rollback, security hardening, and encrypted backup and recovery.",
+    "Final-year B.Tech CSE student (2027) and IAM Intern at North Star Identity. Previously ran DevOps for D-Tech, where I owned two production systems end to end: self-managed infrastructure, CI/CD with automatic rollback, security hardening, and encrypted backup and recovery.",
     "Hands-on with Docker, Kubernetes, Terraform on AWS, GitHub Actions, and Prometheus/Grafana/Loki observability, with incident-response practice through chaos testing, runbooks, and MTTR tracking.",
     "Comfortable across the full incident lifecycle: detect, triage, mitigate, resolve, postmortem.",
   ],
@@ -29,12 +29,22 @@ export const experience: {
   highlights: string[];
 }[] = [
   {
+    id: "northstar",
+    range: "Dec 2026 — present",
+    role: "IAM Intern",
+    org: "North Star Identity",
+    location: "Remote",
+    status: "current",
+    description: "Identity and Access Management intern at North Star Identity (NSIdentity Consulting).",
+    highlights: [],
+  },
+  {
     id: "dtech",
-    range: "Aug 2026 — present",
+    range: "Aug 2026 — Dec 2026",
     role: "Software & Solutions Architect Intern",
     org: "D-Tech Solution Integrators",
     location: "Bharuch, India",
-    status: "current",
+    status: "complete",
     description:
       "Platform owner for two production systems, dtechindia.com and bccibharuch.in (the BCCI membership portal), across infrastructure, delivery, security, and data protection.",
     highlights: [
@@ -261,6 +271,10 @@ export const skillGroups = [
   {
     title: "Observability & SRE",
     items: ["Prometheus", "Grafana", "Loki", "SLOs", "runbooks", "postmortems", "MTTR", "chaos testing"],
+  },
+  {
+    title: "Identity & Access Management",
+    items: ["Identity & Access Management", "SSO", "Okta"],
   },
   {
     title: "Security",

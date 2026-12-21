@@ -70,7 +70,7 @@ export function Hero() {
     reduceMotion ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 1, delay, ease: EASE } };
 
   const meta = [
-    { k: "Discipline", v: "DevOps, cloud, SRE" },
+    { k: "Discipline", v: "IAM, DevOps, cloud" },
     { k: "Currently", v: CURRENT_ORG },
     { k: "Based in", v: profile.location },
     { k: "Local time", v: <LocalTime /> },
@@ -97,7 +97,7 @@ export function Hero() {
         <div className="relative px-4 pt-10 sm:px-6 sm:pt-14">
           <m.p {...fade(0.2)} className={`${ENTRY} label -ml-2 inline-flex items-center gap-2 bg-black px-2 py-1.5 text-white/70`}>
             <span className="h-1.5 w-1.5 rounded-full bg-white" />
-            Open to DevOps, cloud &amp; SRE roles
+            IAM Intern at North Star Identity
           </m.p>
 
           <h1 className="hero-type mt-6 whitespace-nowrap text-right text-[2.25rem] leading-none sm:mt-8 sm:text-[4.5rem]">
