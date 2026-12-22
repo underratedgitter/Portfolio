@@ -4,7 +4,7 @@ Monochrome editorial site: React + TypeScript + Vite, Tailwind CSS v4, Motion/an
 ## Commands
 - `npm ci`; `npm run dev` (http://localhost:5173); `npm run preview`
 - Fast check: `npm run lint -- --deny-warnings && npx tsc -b && node --test tests/*.test.mjs`
-- Done = CI: `npm ci` → `npm run lint -- --deny-warnings` → `npm run build` (tsc, Vite, `scripts/prerender.mjs`, `scripts/static-pages.mjs`) → `node --test tests/*.test.mjs` → `npm audit --omit=dev --audit-level=high` → `bash deploy/test-release.sh`
+- Done = CI: `npm ci` → `npm run lint -- --deny-warnings` → `npm run build` (tsc, Vite, `scripts/prerender.mjs`, `scripts/static-pages.mjs`) → `node --test tests/*.test.mjs` → `npm audit --omit=dev --audit-level=high` → `python3 -m unittest discover -s deploy -p 'test_*.py' -v`
 
 ## Layout
 - `src/data/content.ts`: all site content; content edits go here
