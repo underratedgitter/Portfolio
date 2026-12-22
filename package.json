@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/prerender.mjs && node scripts/static-pages.mjs",
+    "build": "node scripts/repo-stats.mjs && tsc -b && vite build && node scripts/prerender.mjs && node scripts/static-pages.mjs",
     "lint": "oxlint",
     "typecheck": "tsc -b",
+    "og": "node scripts/og-images.mjs",
+    "resume:pdf": "node scripts/resume-pdf.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "preview": "vite preview"
   },

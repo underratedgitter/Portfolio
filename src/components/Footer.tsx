@@ -4,7 +4,7 @@ const LINKS = [
   { label: "GitHub", href: profile.github },
   { label: "LinkedIn", href: profile.linkedin },
   { label: "LeetCode", href: profile.leetcode },
-  { label: "Email", href: `mailto:${profile.email}` },
+  { label: "Contact", href: "#contact" },
 ];
 
 const YEAR = new Date().getFullYear();

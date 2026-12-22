@@ -33,6 +33,9 @@ jobs:
 
       - name: Type-check, build and test generated pages
         run: npm test
+        env:
+          # Lets the build read CI state and test files of the featured repositories at a higher rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high

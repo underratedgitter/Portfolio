@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { certifications, education, experience, profile, projects, siteOrigin, skillGroups } from "../data/content";
+import { actionsUrl, repoStats } from "../data/repo-stats";
+import { describeStats } from "../data/repo-stats-format";
+import { certifications, education, experience, profile, projects, siteOrigin, skillGroups, type Project } from "../data/content";
 
-type Meta = { path: string; description: string } | { noindex: true };
+type Meta = { path: string; description: string; image: string } | { noindex: true };
 
-function Page({ title, meta, children }: { title: string; meta: Meta; children: ReactNode }) {
+function Page({ title, meta, ogType = "profile", children }: { title: string; meta: Meta; ogType?: string; children: ReactNode }) {
   const fullTitle = `${title} — Suraj Patel`;
   return (
     <html lang="en">
@@ -18,12 +20,17 @@ function Page({ title, meta, children }: { title: string; meta: Meta; children: 
           <>
             <meta name="description" content={meta.description} />
             <link rel="canonical" href={`${siteOrigin}${meta.path}`} />
-            <meta property="og:type" content="profile" />
+            <meta property="og:type" content={ogType} />
             <meta property="og:site_name" content="Suraj Patel" />
             <meta property="og:url" content={`${siteOrigin}${meta.path}`} />
             <meta property="og:title" content={fullTitle} />
             <meta property="og:description" content={meta.description} />
-            <meta property="og:image" content={`${siteOrigin}/og-image.png`} />
+            <meta property="og:image" content={`${siteOrigin}${meta.image}`} />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            <meta property="og:image:alt" content={`${fullTitle}`} />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:image" content={`${siteOrigin}${meta.image}`} />
           </>
         )}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -39,7 +46,7 @@ const RESUME_DESCRIPTION =
 
 export function ResumePage() {
   return (
-    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION }}>
+    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION, image: "/og/resume.png" }}>
       <main className="sheet">
         <nav className="topnav" aria-label="Page navigation">
           <a href="/">Portfolio</a>
@@ -50,7 +57,6 @@ export function ResumePage() {
           <h1>Suraj Patel</h1>
           <p>{profile.location}</p>
           <div className="contact-links">
-            <a href={`mailto:${profile.email}`}>{profile.email}</a>
             <a href={profile.github}>GitHub</a>
             <a href={profile.linkedin}>LinkedIn</a>
           </div>
@@ -102,6 +108,56 @@ export function ResumePage() {
         <section aria-labelledby="certifications">
           <h2 id="certifications">Certifications &amp; contributions</h2>
           <ul>{certifications.map((item) => <li key={item.name}>{item.name} — {item.org}</li>)}</ul>
+        </section>
+      </main>
+    </Page>
+  );
+}
+
+export function CaseStudyPage({ project }: { project: Project }) {
+  return (
+    <Page title={project.name} meta={{ path: `/work/${project.id}/`, description: project.description, image: `/og/${project.id}.png` }} ogType="article">
+      <main className="sheet">
+        <nav className="topnav" aria-label="Page navigation">
+          <a href="/#work">Portfolio</a>
+          <a href="/resume/">Résumé</a>
+        </nav>
+        <header className="intro">
+          <p className="eyebrow">Case study · {project.year}</p>
+          <h1>{project.name}</h1>
+          <p>{project.tagline}</p>
+          <div className="contact-links">
+            <a href={project.href}>Code</a>
+            {project.demo && <a href={project.demo}>Live demo</a>}
+          </div>
+          {describeStats(repoStats[project.id]) && (
+            <p className="meta"><a href={actionsUrl(repoStats[project.id])}>{describeStats(repoStats[project.id])}</a></p>
+          )}
+        </header>
+        <section aria-labelledby="overview">
+          <h2 id="overview">Overview</h2>
+          <p>{project.description}</p>
+        </section>
+        {project.problem && (
+          <section aria-labelledby="problem">
+            <h2 id="problem">Problem</h2>
+            <p>{project.problem}</p>
+          </section>
+        )}
+        {project.built && (
+          <section aria-labelledby="built">
+            <h2 id="built">What I built</h2>
+            <p>{project.built}</p>
+          </section>
+        )}
+        <section aria-labelledby="how">
+          <h2 id="how">How it works</h2>
+          <ol>{project.how.map((step) => <li key={step}>{step}</li>)}</ol>
+          {project.details.map((detail) => <p key={detail}>{detail}</p>)}
+        </section>
+        <section aria-labelledby="stack">
+          <h2 id="stack">Stack</h2>
+          <p>{project.stack.join(" · ")}</p>
         </section>
       </main>
     </Page>

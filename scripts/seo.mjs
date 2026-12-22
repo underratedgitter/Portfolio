@@ -1,7 +1,7 @@
-import { education, experience, profile, siteOrigin as ORIGIN } from '../src/data/content.ts'
+import { education, experience, profile, projects, siteOrigin as ORIGIN } from '../src/data/content.ts'
 
-// Pages the build emits: the homepage (prerender.mjs) and the HTML résumé (static-pages.mjs).
-export const PAGES = ['/', '/resume/']
+// Pages the build emits: the homepage (prerender.mjs), the HTML résumé and one case study per featured project (static-pages.mjs).
+export const PAGES = ['/', '/resume/', ...projects.filter((project) => project.featured).map((project) => `/work/${project.id}/`)]
 
 export function personJsonLd() {
   const current = experience.find((item) => item.status === 'current')
@@ -12,7 +12,6 @@ export function personJsonLd() {
     jobTitle: 'IAM Intern',
     url: `${ORIGIN}/`,
     image: `${ORIGIN}/og-image.png`,
-    email: profile.email,
     ...(current && { worksFor: { '@type': 'Organization', name: current.org } }),
     sameAs: [profile.github, profile.linkedin, profile.leetcode],
     alumniOf: { '@type': 'CollegeOrUniversity', name: education.school.split(',')[0] },
