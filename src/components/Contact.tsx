@@ -46,7 +46,7 @@ export function Contact() {
         </h2>
         <div className="mt-10 lg:col-span-5 lg:col-start-8 lg:mt-16">
           <p className="max-w-[40ch] text-[15px] leading-[1.6] text-white/70">
-            Open to DevOps, cloud, and SRE roles, including onsite in Surat, and interesting infrastructure problems in general.
+            Interested in IAM, DevOps and cloud work, and in interesting infrastructure problems in general.
           </p>
 
           <div className="mt-10 flex flex-wrap gap-3">
