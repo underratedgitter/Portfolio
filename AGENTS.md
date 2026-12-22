@@ -26,6 +26,6 @@ CI (`.github/workflows/ci.yml`) runs: `npm ci` â†’ lint with `--deny-warnings` â
 - Conventional Commits.
 
 ## Boundaries
-- Leave changes uncommitted unless told to commit. Never push; pushes to `main` trigger the VPS deploy workflow.
+- Merging to `main` deploys to the VPS: open PRs, but never merge or push to `main` yourself.
 - Don't run anything in `deploy/` against the real VPS, and don't touch repository secrets.
 - Never read `.env*`.
