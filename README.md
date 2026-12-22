@@ -29,7 +29,10 @@ npm run lint -- --deny-warnings   # how CI runs it
 ```bash
 npm test        # build, then run the prerender and static-page tests in tests/
 python3 -m unittest discover -s deploy -p 'test_*.py'   # the deploy script, against a sandbox release root
+npm run lighthouse   # after a build: Lighthouse budgets on every page in dist/ (needs Chrome)
 ```
+
+The budgets are in `lighthouserc.json`, checked on the median of three runs. CI fails when Largest Contentful Paint passes 2.5 s, Cumulative Layout Shift passes 0.1, or a page's JavaScript passes 140 kB compressed. Total Blocking Time over 200 ms only warns: it is the lab stand-in for Interaction to Next Paint, which needs real visitors, and it varies with the machine's load.
 
 ## Build
 
