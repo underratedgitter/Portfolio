@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import * as m from "motion/react-m";
 import { useInView } from "motion/react";
 import { useReducedMotion } from "../useReducedMotion";
-import { animate, svg, type JSAnimation } from "animejs";
 
 const NODES = [
   { id: "a", x: 70, y: 110, r: 3 },
@@ -34,36 +33,46 @@ const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
 // Request paths through the graph; each one carries a travelling packet. Every hop is an edge above.
 const ROUTES = [
-  { hops: ["a", "b", "c", "d", "e", "i"], duration: 5200, delay: 1800 },
-  { hops: ["h", "g", "f", "i"], duration: 3800, delay: 2600 },
-  { hops: ["a", "h", "g", "c", "f"], duration: 4400, delay: 3400 },
+  { hops: ["a", "b", "c", "d", "e", "i"], duration: 5200, delay: 1800, pause: 900 },
+  { hops: ["h", "g", "f", "i"], duration: 3800, delay: 2600, pause: 1600 },
+  { hops: ["a", "h", "g", "c", "f"], duration: 4400, delay: 3400, pause: 2300 },
 ];
 
 const routePath = (hops: string[]) => hops.map((id, i) => `${i ? "L" : "M"}${byId[id].x} ${byId[id].y}`).join(" ");
+
+const EASE_IN_OUT_SINE = "cubic-bezier(0.37, 0, 0.63, 1)";
+
+// One lap: travel the whole route while fading in over the first third and out over the last, then stay hidden for `pause`.
+function sendPacket(packet: Element, { duration, delay, pause }: (typeof ROUTES)[number]) {
+  const lap = duration + pause;
+  const arrival = duration / lap;
+  return packet.animate(
+    [
+      { offset: 0, offsetDistance: "0%", opacity: 0, easing: EASE_IN_OUT_SINE },
+      { offset: arrival / 3, opacity: 1 },
+      { offset: (arrival * 2) / 3, opacity: 1, easing: EASE_IN_OUT_SINE },
+      { offset: arrival, offsetDistance: "100%", opacity: 0 },
+      { offset: 1, offsetDistance: "100%", opacity: 0 },
+    ],
+    { duration: lap, delay, iterations: Infinity },
+  );
+}
 
 export function SystemGraphic({ className }: { className?: string }) {
   const reduceMotion = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   // The pulsing nodes repaint this large masked layer every frame; stop them once the hero is scrolled away.
   const onScreen = useInView(ref);
-  const packets = useRef<JSAnimation[]>([]);
+  const packets = useRef<Animation[]>([]);
 
   useEffect(() => {
     const root = ref.current;
     if (!root || reduceMotion) return;
     packets.current = ROUTES.map((route, i) =>
-      animate(root.querySelector(`[data-packet="${i}"]`)!, {
-        ...svg.createMotionPath(root.querySelector(`[data-route="${i}"]`)!),
-        opacity: [0, 1, 1, 0],
-        duration: route.duration,
-        delay: route.delay,
-        loopDelay: 900 + i * 700,
-        loop: true,
-        ease: "inOutSine",
-      }),
+      sendPacket(root.querySelector(`[data-packet="${i}"]`)!, route),
     );
     return () => {
-      packets.current.forEach((a) => a.revert());
+      packets.current.forEach((a) => a.cancel());
       packets.current = [];
     };
   }, [reduceMotion]);
@@ -100,10 +109,17 @@ export function SystemGraphic({ className }: { className?: string }) {
       {!reduceMotion && (
         <g>
           {ROUTES.map((route, i) => (
-            <path key={i} data-route={i} d={routePath(route.hops)} fill="none" stroke="none" />
-          ))}
-          {ROUTES.map((_, i) => (
-            <rect key={i} data-packet={i} x={-3} y={-1} width={6} height={2} fill="currentColor" opacity={0} />
+            <rect
+              key={i}
+              data-packet={i}
+              x={-3}
+              y={-1}
+              width={6}
+              height={2}
+              fill="currentColor"
+              opacity={0}
+              style={{ offsetPath: `path("${routePath(route.hops)}")` }}
+            />
           ))}
         </g>
       )}
