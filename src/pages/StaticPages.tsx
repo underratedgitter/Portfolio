@@ -35,7 +35,7 @@ function Page({ title, meta, children }: { title: string; meta: Meta; children: 
 }
 
 const RESUME_DESCRIPTION =
-  "Résumé of Suraj Patel, a DevOps, Cloud and Site Reliability Engineer: experience, selected projects, skills, education and certifications.";
+  "Résumé of Suraj Patel, IAM Intern at North Star Identity: experience, selected projects, skills, education and certifications.";
 
 export function ResumePage() {
   return (
@@ -46,7 +46,7 @@ export function ResumePage() {
           <a href={profile.resume}>Download PDF</a>
         </nav>
         <header className="intro">
-          <p className="eyebrow">DevOps · Cloud · SRE</p>
+          <p className="eyebrow">IAM · DevOps · Cloud</p>
           <h1>Suraj Patel</h1>
           <p>{profile.location}</p>
           <div className="contact-links">

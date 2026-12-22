@@ -61,6 +61,10 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      previous: ${{ steps.deploy.outputs.previous }}
+      release_id: ${{ steps.deploy.outputs.release_id }}
+      verify_pending: ${{ steps.deploy.outputs.verify_pending }}
     # Add required reviewers or a branch rule to this environment in the repository settings;
     # that protection is configured there, not in this file.
     environment:
@@ -76,6 +80,7 @@ jobs:
       # (see deploy/atomic-deploy.md). That script reads one .tar.gz bundle on stdin, so nothing else is
       # sent: no remote command, no rsync, no shell.
       - name: Deploy and verify release
+        id: deploy
         env:
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -91,6 +96,7 @@ jobs:
           printf '%s\n' 'Host *' '  ConnectTimeout 15' '  ServerAliveInterval 15' '  ServerAliveCountMax 4' > ~/.ssh/config
           release_id="${GITHUB_SHA}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
           work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
           # The forced command takes no arguments: the bundle is the whole request. Host keys come only
           # from the pinned known_hosts, and only this key is offered.
           send_bundle() {
@@ -106,9 +112,67 @@ jobs:
           cat "$work/deploy.log"
           previous=$(sed -n 's/^previous=//p' "$work/deploy.log")
           test -n "$previous"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
+
+          saw_http_response=false
           for attempt in 1 2 3 4 5; do
-            if curl -fsS --max-time 15 -o /dev/null https://thepatelsuraj.dev/ && \
-               deployed=$(curl -fsS --max-time 15 "https://thepatelsuraj.dev/deployment-id.txt?run=$GITHUB_RUN_ID") && \
+            home_rc=0
+            home_code=$(curl -sS --ipv4 --connect-timeout 10 --max-time 15 -o /dev/null -w '%{http_code}' https://thepatelsuraj.dev/) || home_rc=$?
+            if [[ "$home_rc" -eq 0 && "$home_code" == "200" ]]; then
+              saw_http_response=true
+              id_rc=0
+              deployed=$(curl -fsS --ipv4 --connect-timeout 10 --max-time 15 "https://thepatelsuraj.dev/deployment-id.txt?run=$GITHUB_RUN_ID") || id_rc=$?
+              if [[ "$id_rc" -eq 0 && "$deployed" == "$GITHUB_SHA" ]]; then
+                echo "Production serves release $GITHUB_SHA"
+                echo "verify_pending=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "Attempt $attempt deployment-id check failed (exit=$id_rc, body=${deployed:-empty}); retrying in 5s" >&2
+            else
+              if [[ -n "$home_code" && "$home_code" != "000" ]]; then
+                saw_http_response=true
+              fi
+              echo "Attempt $attempt homepage check failed (exit=$home_rc, code=${home_code:-000}); retrying in 5s" >&2
+            fi
+            sleep 5
+          done
+
+          if [[ "$saw_http_response" != "true" ]]; then
+            echo "::warning::Deploy runner could not connect to https://thepatelsuraj.dev/ over HTTPS; deferring verification to a fallback runner to avoid a false rollback"
+            echo "verify_pending=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Production verification failed; attempting rollback" >&2
+          printf '{"action":"rollback","from":"%s","to":"%s"}\n' "$release_id" "$previous" > "$work/release.json"
+          tar -czf "$work/rollback.tar.gz" --owner=0 --group=0 --numeric-owner -C "$work" release.json
+          send_bundle "$work/rollback.tar.gz" || \
+            echo "Rollback failed; inspect /var/www/portfolio/current on the VPS immediately" >&2
+          exit 1
+
+  verify_deploy:
+    name: Verify release from fallback runner
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy.outputs.verify_pending == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    environment:
+      name: production
+      url: https://thepatelsuraj.dev/
+    steps:
+      - name: Verify live release or roll back
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          PREVIOUS: ${{ needs.deploy.outputs.previous }}
+          RELEASE_ID: ${{ needs.deploy.outputs.release_id }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS --ipv4 --connect-timeout 10 --max-time 15 -o /dev/null https://thepatelsuraj.dev/ && \
+               deployed=$(curl -fsS --ipv4 --connect-timeout 10 --max-time 15 "https://thepatelsuraj.dev/deployment-id.txt?run=$GITHUB_RUN_ID") && \
                [ "$deployed" = "$GITHUB_SHA" ]; then
               echo "Production serves release $GITHUB_SHA"
               exit 0
@@ -116,9 +180,19 @@ jobs:
             echo "Attempt $attempt failed; retrying in 5s" >&2
             sleep 5
           done
-          echo "Production verification failed; attempting rollback" >&2
-          printf '{"action":"rollback","from":"%s","to":"%s"}\n' "$release_id" "$previous" > "$work/release.json"
+
+          echo "Fallback verification failed; attempting rollback" >&2
+          test -n "$PREVIOUS" && test -n "$RELEASE_ID"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  ConnectTimeout 15' '  ServerAliveInterval 15' '  ServerAliveCountMax 4' > ~/.ssh/config
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf '{"action":"rollback","from":"%s","to":"%s"}\n' "$RELEASE_ID" "$PREVIOUS" > "$work/release.json"
           tar -czf "$work/rollback.tar.gz" --owner=0 --group=0 --numeric-owner -C "$work" release.json
-          send_bundle "$work/rollback.tar.gz" || \
+          ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 "$VPS_USER@$VPS_HOST" < "$work/rollback.tar.gz" || \
             echo "Rollback failed; inspect /var/www/portfolio/current on the VPS immediately" >&2
           exit 1

@@ -7,22 +7,102 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
 jobs:
   check:
+    name: Check portfolio (primary)
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
+    outputs:
+      reachable: ${{ steps.probe.outputs.reachable }}
+    steps:
+      - name: Check portfolio over HTTPS
+        id: probe
+        shell: bash
+        run: |
+          last=""
+          for attempt in 1 2 3; do
+            rc=0
+            meta=$(curl --silent --show-error --ipv4 --location --proto '=https' --proto-redir '=https' \
+              --max-redirs 3 --connect-timeout 10 --max-time 25 --output /dev/null \
+              --write-out 'code=%{http_code} ip=%{remote_ip} dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s' \
+              https://thepatelsuraj.dev/) || rc=$?
+            code=$(sed -n 's/.*code=\([0-9]*\).*/\1/p' <<< "$meta")
+            if [[ "$rc" -eq 0 && "$code" == "200" ]]; then
+              echo "Portfolio returned HTTP 200 ($meta)"
+              echo "reachable=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            last="attempt=$attempt exit=$rc $meta"
+            echo "Attempt $attempt failed (exit=$rc): $meta"
+            if (( attempt < 3 )); then sleep 10; fi
+          done
+          echo "::warning::Primary runner could not reach https://thepatelsuraj.dev/ ($last); verifying from fallback runner"
+          echo "reachable=false" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Verify from fallback runner
+    needs: check
+    if: needs.check.outputs.reachable != 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 2
+    outputs:
+      reachable: ${{ steps.probe.outputs.reachable }}
+    steps:
+      - name: Check portfolio over HTTPS
+        id: probe
+        shell: bash
+        run: |
+          last=""
+          for attempt in 1 2 3; do
+            rc=0
+            meta=$(curl --silent --show-error --ipv4 --location --proto '=https' --proto-redir '=https' \
+              --max-redirs 3 --connect-timeout 10 --max-time 25 --output /dev/null \
+              --write-out 'code=%{http_code} ip=%{remote_ip} dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s' \
+              https://thepatelsuraj.dev/) || rc=$?
+            code=$(sed -n 's/.*code=\([0-9]*\).*/\1/p' <<< "$meta")
+            if [[ "$rc" -eq 0 && "$code" == "200" ]]; then
+              echo "Portfolio returned HTTP 200 ($meta)"
+              echo "::notice::Fallback runner reached https://thepatelsuraj.dev/ after primary runner timed out or failed"
+              echo "reachable=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            last="attempt=$attempt exit=$rc $meta"
+            echo "Attempt $attempt failed (exit=$rc): $meta"
+            if (( attempt < 3 )); then sleep 10; fi
+          done
+          echo "::warning::Fallback runner could not reach https://thepatelsuraj.dev/ ($last); confirming with a third runner"
+          echo "reachable=false" >> "$GITHUB_OUTPUT"
+
+  confirm:
+    name: Confirm outage from third runner
+    needs: [check, verify]
+    if: needs.check.outputs.reachable != 'true' && needs.verify.outputs.reachable != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - name: Check portfolio over HTTPS
         shell: bash
         run: |
+          last=""
           for attempt in 1 2 3; do
-            status=$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 3 --connect-timeout 10 --max-time 30 --output /dev/null --write-out '%{http_code}' https://thepatelsuraj.dev/ || true)
-            if [[ "$status" == 200 ]]; then
-              echo "Portfolio returned HTTP 200"
+            rc=0
+            meta=$(curl --silent --show-error --ipv4 --location --proto '=https' --proto-redir '=https' \
+              --max-redirs 3 --connect-timeout 10 --max-time 25 --output /dev/null \
+              --write-out 'code=%{http_code} ip=%{remote_ip} dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s' \
+              https://thepatelsuraj.dev/) || rc=$?
+            code=$(sed -n 's/.*code=\([0-9]*\).*/\1/p' <<< "$meta")
+            if [[ "$rc" -eq 0 && "$code" == "200" ]]; then
+              echo "Portfolio returned HTTP 200 ($meta)"
+              echo "::warning::Third runner reached https://thepatelsuraj.dev/ after primary and fallback runners failed"
               exit 0
             fi
-            echo "Attempt $attempt returned ${status:-no response}"
+            last="attempt=$attempt exit=$rc $meta"
+            echo "Attempt $attempt failed (exit=$rc): $meta"
             if (( attempt < 3 )); then sleep 10; fi
           done
-          echo "Portfolio did not return HTTP 200 after three attempts" >&2
+          echo "::error::Portfolio unreachable from three independent runners ($last)"
           exit 1
