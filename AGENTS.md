@@ -11,14 +11,14 @@ Monochrome editorial portfolio: React + TypeScript + Vite, Tailwind CSS v4, Moti
 - `npm run build` — type-check, Vite build, prerender (`scripts/prerender.mjs`) and static pages (`scripts/static-pages.mjs`) into `dist/`
 - `npm run preview` — serve the production build
 
-CI (`.github/workflows/ci.yml`) runs: `npm ci` → lint with `--deny-warnings` → `npm run build` → `node --test tests/*.test.mjs` → `npm audit --omit=dev --audit-level=high` → `bash deploy/test-release.sh`. Done means these pass.
+CI (`.github/workflows/ci.yml`) runs: `npm ci` → lint with `--deny-warnings` → `npm run build` → `node --test tests/*.test.mjs` → `npm audit --omit=dev --audit-level=high` → `python3 -m unittest discover -s deploy -p 'test_*.py' -v`. Done means these pass.
 
 ## Layout
 - `src/data/content.ts` — all site content (bio, experience, projects, skills, certifications, education). Content edits go here.
 - `src/components/` — sections (`Hero`, `Projects`, `ProjectPlate` SVG architecture plates, `Experience`, …); `src/pages/`; `src/App.tsx`, `src/main.tsx`
 - `scripts/` — prerender and static-page generation; `tests/` — node:test suites for them
 - `public/` — static assets (fonts, icons, résumé PDF, sitemap, robots)
-- `deploy/` — atomic VPS release (`release.py`, `test-release.sh`, `atomic-deploy.md`, `nginx-portfolio.conf`)
+- `deploy/` — atomic VPS release (`portfolio-deploy`, `test_portfolio_deploy.py`, `atomic-deploy.md`, `nginx-portfolio.conf`)
 
 ## Conventions
 - Keep the design system: black and white only, Instrument Serif for display, Geist / Geist Mono for text, hairline-framed grid. Respect `useReducedMotion`.
