@@ -52,6 +52,10 @@ The reference Nginx configuration in `deploy/nginx-portfolio.conf` mirrors the l
 
 `.github/workflows/uptime.yml` checks the public homepage hourly and can also be run manually. Failure notifications depend on GitHub Actions notification settings; scheduled runs are not a substitute for a dedicated uptime service. Update the expiry in `public/.well-known/security.txt` before 4 December 2027.
 
+## Licence
+
+All rights reserved. This repository has no open source licence: the code and content are public to read, but may not be reused without permission. The bundled fonts keep their own licences (see Notes).
+
 ## Notes
 
 - Fonts are self-hosted in `public/fonts/` (no requests to Google): Instrument Serif, Geist and Geist Mono are from Google Fonts under the SIL Open Font License, loaded via `src/fonts.css`.
