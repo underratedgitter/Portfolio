@@ -10,9 +10,29 @@
   font-display: swap;
 }
 
+/* Times sized to Instrument Serif's average letter width and line box, so text keeps its place when the web font arrives. */
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif");
+  font-style: normal;
+  size-adjust: 83.5%;
+  ascent-override: 118.6%;
+  descent-override: 37.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic");
+  font-style: italic;
+  size-adjust: 87.6%;
+  ascent-override: 113%;
+  descent-override: 35.4%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --font-hero: "Akira Expanded", "Arial Black", sans-serif;
-  --font-display: "Instrument Serif", "Times New Roman", serif;
+  --font-display: "Instrument Serif", "Instrument Serif Fallback", "Times New Roman", serif;
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
 }
