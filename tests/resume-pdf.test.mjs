@@ -18,3 +18,10 @@ test('the résumé PDF is a real PDF that does not carry an email address or mai
   assert.ok(pdf.length > 5_000)
   assert.doesNotMatch(pdf.toString('latin1'), /mailto:/i)
 })
+
+test('the résumé PDF embeds subset fonts, not one drawing per glyph, and stays small', async () => {
+  const pdf = await readFile(new URL('../public/Suraj_Patel_Resume.pdf', import.meta.url))
+  // Chrome falls back to Type 3 fonts when a page is printed with a variable font.
+  assert.doesNotMatch(pdf.toString('latin1'), /\/Subtype\s*\/Type3\b/)
+  assert.ok(pdf.length < 70_000, `the PDF is ${pdf.length} bytes`)
+})
