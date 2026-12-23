@@ -5,6 +5,9 @@ import { certifications, education, experience, profile, projects, siteOrigin, s
 
 type Meta = { path: string; description: string; image: string } | { noindex: true };
 
+// The fonts static-pages.css loads: both are used above the fold on every static page.
+const FONTS = ["/fonts/google/instrument-serif-normal-400-latin.woff2", "/fonts/google/geist-normal-300-600-latin.woff2"];
+
 function Page({ title, meta, ogType = "profile", children }: { title: string; meta: Meta; ogType?: string; children: ReactNode }) {
   const fullTitle = `${title} — Suraj Patel`;
   return (
@@ -12,7 +15,8 @@ function Page({ title, meta, ogType = "profile", children }: { title: string; me
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="color-scheme" content="dark light" />
+        <meta name="color-scheme" content="dark" />
+        <meta name="theme-color" content="#000000" />
         <title>{fullTitle}</title>
         {"noindex" in meta ? (
           <meta name="robots" content="noindex" />
@@ -21,6 +25,7 @@ function Page({ title, meta, ogType = "profile", children }: { title: string; me
             <meta name="description" content={meta.description} />
             <link rel="canonical" href={`${siteOrigin}${meta.path}`} />
             <meta property="og:type" content={ogType} />
+            <meta property="og:locale" content="en_IN" />
             <meta property="og:site_name" content="Suraj Patel" />
             <meta property="og:url" content={`${siteOrigin}${meta.path}`} />
             <meta property="og:title" content={fullTitle} />
@@ -30,10 +35,13 @@ function Page({ title, meta, ogType = "profile", children }: { title: string; me
             <meta property="og:image:height" content="630" />
             <meta property="og:image:alt" content={`${fullTitle}`} />
             <meta name="twitter:card" content="summary_large_image" />
+            <meta name="twitter:title" content={fullTitle} />
+            <meta name="twitter:description" content={meta.description} />
             <meta name="twitter:image" content={`${siteOrigin}${meta.image}`} />
           </>
         )}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        {FONTS.map((href) => <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />)}
         <link rel="stylesheet" href="/static-pages.css" />
       </head>
       <body>{children}</body>
@@ -114,7 +122,13 @@ export function ResumePage() {
   );
 }
 
+const featured = projects.filter((project) => project.featured);
+
 export function CaseStudyPage({ project }: { project: Project }) {
+  // The first and last case studies link to each other, so every page leads on to another one.
+  const position = featured.findIndex(({ id }) => id === project.id);
+  const previous = featured.at(position - 1) ?? project;
+  const next = featured[(position + 1) % featured.length];
   return (
     <Page title={project.name} meta={{ path: `/work/${project.id}/`, description: project.description, image: `/og/${project.id}.png` }} ogType="article">
       <main className="sheet">
@@ -158,6 +172,25 @@ export function CaseStudyPage({ project }: { project: Project }) {
         <section aria-labelledby="stack">
           <h2 id="stack">Stack</h2>
           <p>{project.stack.join(" · ")}</p>
+        </section>
+        <section className="next-steps" aria-labelledby="next-steps">
+          <h2 id="next-steps">Next steps</h2>
+          <div className="actions">
+            <a href="/#contact">Contact me</a>
+            <a href="/resume/">Read my résumé</a>
+          </div>
+          <nav className="pager" aria-label="Case studies">
+            <a href={`/work/${previous.id}/`} rel="prev">
+              <span className="eyebrow">Previous case study</span>
+              <span className="name">{previous.name}</span>
+              <span className="meta">{previous.tagline}</span>
+            </a>
+            <a href={`/work/${next.id}/`} rel="next">
+              <span className="eyebrow">Next case study</span>
+              <span className="name">{next.name}</span>
+              <span className="meta">{next.tagline}</span>
+            </a>
+          </nav>
         </section>
       </main>
     </Page>
