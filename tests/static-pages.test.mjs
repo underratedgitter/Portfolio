@@ -105,9 +105,22 @@ test('static pages declare their dark-only colours and preload exactly the fonts
   }
 });
 
-test('links on static pages are at least 44px tall on small and touch screens', async () => {
+// These two tests read the stylesheet, not a rendered page: the repository has no browser test setup. They cannot see a
+// later rule that overrides these ones, a link no selector here covers, or the size that text and padding give a link.
+test('the stylesheet gives text links a 44px box on small and touch screens', async () => {
   const css = await readFile(new URL('../dist/static-pages.css', import.meta.url), 'utf8');
   const touch = css.match(/@media screen and \(max-width: 48rem\), screen and \(pointer: coarse\) \{\n([^]*?)\n\}/)?.[1] ?? '';
-  const [, selectors = ''] = touch.match(/^\s*([^{]+?) \{[^}]*min-height: 2\.75rem;/m) ?? [];
+  const [, selectors = '', declarations = ''] = touch.match(/^\s*([^{]+?) \{([^}]*min-height:[^}]*)\}/m) ?? [];
   for (const selector of ['.topnav a', '.contact-links a', '.meta a', 'h3 a']) assert.ok(selectors.split(', ').includes(selector), selector);
+  assert.match(declarations, /min-width: 2\.75rem;/);
+  assert.match(declarations, /min-height: 2\.75rem;/);
+  // Inline boxes ignore min-width and min-height.
+  assert.match(declarations, /display: inline-flex;/);
+});
+
+test('the focus outline does not take the black text colour of a hovered link onto the black page', async () => {
+  const css = await readFile(new URL('../dist/static-pages.css', import.meta.url), 'utf8');
+  assert.match(css, /^a:focus-visible \{ outline: 2px solid #fff; outline-offset: 4px; \}$/m);
+  // The pager links touch, so theirs is drawn inside the link, in the colour that contrasts with its own background.
+  assert.match(css, /^\.pager a:focus-visible \{ outline-color: currentColor; outline-offset: -8px; \}$/m);
 });

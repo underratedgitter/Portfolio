@@ -14,7 +14,7 @@
 html { background: #000; color: #fff; }
 body { margin: 0; font: 400 1rem/1.6 Geist, sans-serif; }
 a { color: inherit; text-underline-offset: .2em; }
-a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .sheet { max-width: 66rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
 .topnav { display: flex; justify-content: space-between; gap: 1rem; padding: 1.4rem 0; border-bottom: 1px solid #aaa; }
 .intro { padding: 3.5rem 0; }
@@ -37,6 +37,7 @@ dd { margin: 0; }
 .pager { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #777; margin-top: 2rem; }
 .pager a { display: flex; flex-direction: column; gap: .4rem; padding: 1.25rem; text-decoration: none; }
 .pager a + a { border-left: 1px solid #777; text-align: right; }
+.pager a:focus-visible { outline-color: currentColor; outline-offset: -8px; }
 .pager .name { font: 400 clamp(1.75rem, 4vw, 2.5rem)/1.1 'Instrument Serif', serif; }
 .not-found { min-height: 100vh; max-width: 66rem; padding: 3rem 1.5rem; margin: auto; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .code { font: 400 clamp(6rem, 24vw, 16rem)/.9 'Instrument Serif', serif; margin: 2rem 0; }
