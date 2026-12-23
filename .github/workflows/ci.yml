@@ -37,6 +37,9 @@ jobs:
           # Lets the build read CI state and test files of the featured repositories at a higher rate limit.
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Check Lighthouse budgets
+        run: npm run lighthouse
+
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
 
