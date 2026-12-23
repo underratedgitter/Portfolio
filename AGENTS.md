@@ -9,10 +9,10 @@ Monochrome editorial site: React + TypeScript + Vite, Tailwind CSS v4, Motion. S
 ## Layout
 - `src/data/content.ts`: all site content; content edits go here
 - `src/components/` sections (`Hero`, `Projects`, `ProjectPlate` SVG plates, `Experience`, …), `src/pages/`, `src/App.tsx`
-- `scripts/` prerender + static pages, tested in `tests/`; `public/` assets (fonts, résumé PDF, sitemap); `deploy/` atomic VPS release
+- `scripts/` prerender (also writes `dist/sitemap.xml`) + static pages, tested in `tests/`; `public/` assets (fonts, résumé PDF); `deploy/` atomic VPS release
 
 ## Rules
-- Design system: black and white only; Instrument Serif display, Geist / Geist Mono text; hairline-framed grid; respect `useReducedMotion`.
+- Design system: black and white only; Akira Expanded for the hero name and footer wordmark, Instrument Serif for other display text, Geist / Geist Mono text; hairline-framed grid; respect `useReducedMotion`.
 - Bug fixes get a regression test where testable (scripts, prerender output).
 - Merging to `main` deploys to the VPS: open PRs, but never merge or push to `main` yourself.
 - Never run `deploy/` against the real VPS or touch repository secrets.
