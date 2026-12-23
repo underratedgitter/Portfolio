@@ -80,3 +80,13 @@ test('reduced-motion visitors see the hero at once, before and during hydration'
   assert.equal(between.split('{').length - between.split('}').length, 1, 'rule is not directly inside the media query')
   assert.match(css.slice(rule, css.indexOf('}', rule)), /opacity:\s*1\s*!important[^}]*transform:\s*none\s*!important/)
 })
+
+test('each hero packet has its own route and stays invisible until its animation starts', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const packets = html.match(/<rect data-packet="\d+"[^>]*>/g) ?? []
+  assert.equal(packets.length, 3)
+  const routes = packets.map((packet) => packet.match(/offset-path:path\(&quot;(M[\d.]+ [\d.]+(?: L[\d.]+ [\d.]+)+)&quot;\)/)?.[1])
+  assert.ok(routes.every(Boolean), 'a packet has no route to follow')
+  assert.equal(new Set(routes).size, 3)
+  for (const packet of packets) assert.match(packet, / opacity="0"/)
+})

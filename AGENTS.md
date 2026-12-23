@@ -1,5 +1,5 @@
 # Portfolio
-Monochrome editorial site: React + TypeScript + Vite, Tailwind CSS v4, Motion/anime.js. Static `dist/` (prerendered pages, HTML résumé at `/resume/`). Node 24.
+Monochrome editorial site: React + TypeScript + Vite, Tailwind CSS v4, Motion. Static `dist/` (prerendered pages, HTML résumé at `/resume/`). Node 24.
 
 ## Commands
 - `npm ci`; `npm run dev` (http://localhost:5173); `npm run preview`
