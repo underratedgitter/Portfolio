@@ -17,6 +17,10 @@ const ROW_SHAPES = [
 
 function WorkRow({ project, index, flip }: { project: Project; index: number; flip: boolean }) {
   const [open, setOpen] = useState(false);
+  // Pointing at or focusing a step previews it on the plate; clicking keeps it there.
+  const [previewed, setPreviewed] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  const activeStep = open ? (previewed ?? pinned) : null;
   const shape = ROW_SHAPES[index % ROW_SHAPES.length];
 
   return (
@@ -29,12 +33,13 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
         // Same destination as the heading link, so keep it out of the tab order and away from screen readers.
         tabIndex={-1}
         aria-hidden
-        className={`relative block p-4 sm:p-6 ${flip ? "md:order-2" : ""}`}
+        // With the steps open, the plate stays in view on phones too, so the step being read and its drawing are both on screen.
+        className={`relative block bg-black p-4 sm:p-6 ${open ? "max-md:portrait:sticky max-md:portrait:top-[69px] max-md:portrait:z-20" : ""} ${flip ? "md:order-2" : ""}`}
       >
         <Rule className="md:hidden" />
         <Rule side={flip ? "left" : "right"} className="hidden md:block" />
-        <div className="overflow-hidden transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]">
-          <ProjectPlate id={project.id} title={project.name} />
+        <div className="overflow-hidden transition-transform duration-700 md:sticky md:top-20 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]">
+          <ProjectPlate id={project.id} title={project.name} activeStep={activeStep} />
         </div>
       </a>
 
@@ -93,11 +98,23 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
           id={`${project.id}-how`}
           className={`mt-5 max-w-[54ch] border-l border-white/40 pl-4 text-[15px] leading-[1.55] text-white/70${open ? "" : " hidden"}`}
         >
-          <ol className="space-y-3">
+          <ol>
             {project.how.map((step, i) => (
-              <li key={step} className="grid grid-cols-[2.25rem_1fr]">
-                <span className="label pt-[3px] text-white/60">{String(i + 1).padStart(2, "0")}</span>
-                <span>{step}</span>
+              <li key={step}>
+                <button
+                  type="button"
+                  aria-pressed={pinned === i}
+                  onClick={() => setPinned(pinned === i ? null : i)}
+                  // Taps also fire pointer and focus events; ignoring them there lets a second tap clear the step.
+                  onPointerEnter={(event) => event.pointerType === "mouse" && setPreviewed(i)}
+                  onPointerLeave={() => setPreviewed(null)}
+                  onFocus={(event) => event.currentTarget.matches(":focus-visible") && setPreviewed(i)}
+                  onBlur={() => setPreviewed(null)}
+                  className={`grid w-full cursor-pointer select-text grid-cols-[2.25rem_1fr] py-1.5 text-left transition-colors duration-300 ${activeStep === i ? "text-white" : ""}`}
+                >
+                  <span className={`label pt-[3px] ${activeStep === i ? "text-white" : "text-white/60"}`}>{String(i + 1).padStart(2, "0")}</span>
+                  <span>{step}</span>
+                </button>
               </li>
             ))}
           </ol>

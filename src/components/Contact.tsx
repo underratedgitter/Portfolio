@@ -1,35 +1,20 @@
-import { useEffect, useRef, useState } from "react";
 import { profile } from "../data/content";
 import { ENQUIRIES, emailAddress, enquiryHref, type Enquiry } from "../data/contact";
+import { useCopyEmail } from "../useCopyEmail";
+import { CropMarks } from "./CropMarks";
 import { PillLink } from "./PillLink";
 import { Reveal } from "./Reveal";
 import { Rule } from "./Rule";
 
 function CopyEmailButton() {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const resetTimer = useRef<number | undefined>(undefined);
-
-  // Clear any pending reset when the button unmounts.
-  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(emailAddress());
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-    // Restart the timer on each click, so a quick second click doesn't get reset early by the first.
-    window.clearTimeout(resetTimer.current);
-    resetTimer.current = window.setTimeout(() => setState("idle"), 2200);
-  }
+  const [state, copy] = useCopyEmail();
 
   return (
     <button
       type="button"
       onClick={copy}
       aria-live="polite"
-      className="inline-block rounded-full border border-white px-5 py-2.5 text-[15px] font-normal leading-none text-white transition-colors duration-300 hover:bg-white hover:text-black"
+      className="inline-block rounded-full border border-white px-5 py-2.5 text-[15px] font-normal leading-none text-white transition-[color,background-color,scale] duration-300 hover:bg-white hover:text-black active:scale-[0.98]"
     >
       {state === "copied" ? "Copied ✓" : state === "failed" ? emailAddress() : "Copy email"}
     </button>
@@ -40,6 +25,7 @@ export function Contact() {
   return (
     <section id="contact" className="relative scroll-mt-14">
       <Rule />
+      <CropMarks side="top" />
       <Reveal className="grid px-4 pb-24 pt-16 sm:px-6 sm:pb-32 sm:pt-24 lg:grid-cols-12">
         <h2 className="display max-w-[12ch] text-[4rem] leading-[0.88] sm:text-[8rem] lg:col-span-9">
           Let&rsquo;s build something reliable.

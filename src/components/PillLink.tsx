@@ -24,7 +24,7 @@ export function PillLink({
       onClick={onClick}
       target={external ? "_blank" : undefined}
       rel={external ? "noreferrer" : undefined}
-      className={`inline-block rounded-full border border-white px-5 py-2.5 text-[15px] font-normal leading-none transition-colors duration-300 ${styles}`}
+      className={`inline-block rounded-full border border-white px-5 py-2.5 text-[15px] font-normal leading-none transition-[color,background-color,scale] duration-300 active:scale-[0.98] ${styles}`}
     >
       {children}
     </a>

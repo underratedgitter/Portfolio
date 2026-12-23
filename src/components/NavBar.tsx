@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { profile } from "../data/content";
+import { CommandPalette } from "./CommandPalette";
 import { Scramble } from "./Scramble";
 
 const LINKS = [
@@ -36,7 +37,7 @@ export function NavBar() {
         </a>
 
         {/* Full nav from `sm` up; below that the toggle reveals the same links stacked. */}
-        <nav aria-label="Primary" className="hidden items-center gap-5 sm:flex sm:gap-7">
+        <nav aria-label="Primary" className="ml-auto mr-5 hidden items-center gap-5 sm:flex md:gap-7 md:mr-7">
           {LINKS.map((link) => (
             <a
               key={link.href}
@@ -55,6 +56,8 @@ export function NavBar() {
             <Scramble text="Résumé" trigger="hover" /> <span aria-hidden>↗</span>
           </a>
         </nav>
+
+        <CommandPalette />
 
         <button
           ref={toggleRef}

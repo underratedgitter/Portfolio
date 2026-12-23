@@ -3,9 +3,9 @@ import { LabelCell } from "./LabelCell";
 import { Reveal } from "./Reveal";
 import { Rule } from "./Rule";
 
-// Large-screen column spans out of 12, in reading order: rows of 7|5, 4|8, then 3|5|4.
-const SPANS = [7, 5, 4, 8, 3, 5, 4];
-const LG_SPAN: Record<number, string> = { 3: "lg:col-span-3", 4: "lg:col-span-4", 5: "lg:col-span-5", 7: "lg:col-span-7", 8: "lg:col-span-8" };
+// Large-screen column spans out of 12, in reading order, one per skill group: rows of 7|5, 4|8, 5|7, then 8|4.
+const SPANS = [7, 5, 4, 8, 5, 7, 8, 4];
+const LG_SPAN: Record<number, string> = { 4: "lg:col-span-4", 5: "lg:col-span-5", 7: "lg:col-span-7", 8: "lg:col-span-8" };
 
 // A cell gets a right-hand rule on large screens unless it closes its row of 12.
 // Derived once from the constant spans, so render stays free of mutation.

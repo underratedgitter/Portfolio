@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import * as m from "motion/react-m";
 import { type Easing } from "motion/react";
 import { useReducedMotion } from "../useReducedMotion";
-import { experience, profile } from "../data/content";
+import { experience, profile, sections } from "../data/content";
 import { SystemGraphic } from "./SystemGraphic";
 import { PillLink } from "./PillLink";
 import { Rule } from "./Rule";
@@ -18,14 +18,6 @@ const EASE: Easing = [0.16, 1, 0.3, 1];
 // Marks elements that prerender hidden for an entry animation; index.css shows them at once for reduced-motion visitors.
 // The hook can't do this itself: it reports "no preference" until after hydration, so the first paint would stay hidden.
 const ENTRY = "motion-entry";
-
-const INDEX = [
-  { label: "Selected work", href: "#work" },
-  { label: "Experience", href: "#experience" },
-  { label: "Toolkit", href: "#toolkit" },
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
-];
 
 function formatIST(date: Date) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -131,17 +123,21 @@ export function Hero() {
             <PillLink href={profile.resume} external>
               Résumé <span aria-hidden>↗</span>
             </PillLink>
+            <PillLink href={profile.github} external>
+              GitHub <span aria-hidden>↗</span>
+            </PillLink>
           </div>
+          <p className="label mt-5 text-white/60">{profile.availability}</p>
         </m.div>
 
         <m.nav {...fade(0.7)} aria-label="Sections" className={`${ENTRY} hidden flex-col lg:col-span-4 lg:flex`}>
-          {INDEX.map((item, i) => (
+          {sections.map((item, i) => (
             <a
               key={item.href}
               href={item.href}
               className="relative flex flex-1 items-center px-4 py-4 transition-colors duration-300 hover:bg-white hover:text-black sm:px-6"
             >
-              {i < INDEX.length - 1 && <Rule />}
+              {i < sections.length - 1 && <Rule />}
               <span className="display text-[2rem] leading-none sm:text-[2.4rem]">{item.label}</span>
             </a>
           ))}
