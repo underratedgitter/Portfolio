@@ -7,7 +7,7 @@ Monochrome editorial site: React + TypeScript + Vite, Tailwind CSS v4, Motion. S
 - Done = CI: `npm ci` → `npm run lint -- --deny-warnings` → `npm run build` (`scripts/repo-stats.mjs`, which calls the GitHub API; tsc, Vite, `scripts/prerender.mjs`, `scripts/static-pages.mjs`) → `node --test tests/*.test.mjs` → `npm run lighthouse` → `npm audit --omit=dev --audit-level=high` → `python3 -m unittest discover -s deploy -p 'test_*.py' -v`
 
 ## Layout
-- `src/data/content.ts`: all site content; content edits go here
+- `src/data/content.ts`: site content; content edits go here, except the contact enquiry text in `src/data/contact.ts`
 - `src/components/` sections (`Hero`, `Projects`, `ProjectPlate` SVG plates, `Experience`, …), `src/pages/`, `src/App.tsx`
 - `scripts/` prerender (also writes `dist/sitemap.xml`) + static pages, tested in `tests/`; `public/` assets (fonts, résumé PDF); `deploy/` atomic VPS release
 
