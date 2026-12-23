@@ -32,17 +32,30 @@ article { margin: 1.7rem 0; }
 .skills div { display: grid; grid-template-columns: minmax(9rem, 1fr) 3fr; gap: 1rem; }
 dt { font-weight: 600; }
 dd { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.actions a { margin-top: 0; }
+.pager { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #777; margin-top: 2rem; }
+.pager a { display: flex; flex-direction: column; gap: .4rem; padding: 1.25rem; text-decoration: none; }
+.pager a + a { border-left: 1px solid #777; text-align: right; }
+.pager .name { font: 400 clamp(1.75rem, 4vw, 2.5rem)/1.1 'Instrument Serif', serif; }
 .not-found { min-height: 100vh; max-width: 66rem; padding: 3rem 1.5rem; margin: auto; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .code { font: 400 clamp(6rem, 24vw, 16rem)/.9 'Instrument Serif', serif; margin: 2rem 0; }
-.home-link { display: inline-block; border: 1px solid #fff; padding: .8rem 1.2rem; margin-top: 1.5rem; text-decoration: none; }
-.home-link:hover { color: #000; background: #fff; }
+.home-link, .actions a { display: inline-block; border: 1px solid #fff; padding: .8rem 1.2rem; margin-top: 1.5rem; text-decoration: none; }
+.home-link:hover, .actions a:hover, .pager a:hover, .pager a:hover .meta { color: #000; background: #fff; }
 @media (max-width: 35rem) { .skills div { grid-template-columns: 1fr; gap: .2rem; } }
+@media (max-width: 35rem) {
+  .pager { grid-template-columns: 1fr; }
+  .pager a + a { border-left: 0; border-top: 1px solid #777; text-align: left; }
+}
+@media screen and (max-width: 48rem), screen and (pointer: coarse) {
+  .topnav a, .contact-links a, .meta a, h3 a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+}
 @media print {
   @page { margin: 12mm 14mm; }
   html { background: #fff; color: #000; }
   body { font-size: 9pt; line-height: 1.35; }
   .sheet { max-width: none; padding: 0; }
-  .topnav, .eyebrow { display: none; }
+  .topnav, .eyebrow, .next-steps { display: none; }
   .intro { padding: 0 0 .5rem; }
   .intro p, .sheet p, .sheet li { margin-top: .15rem; margin-bottom: .15rem; }
   .sheet section { border-color: #888; padding: .45rem 0; }

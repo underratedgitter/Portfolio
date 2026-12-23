@@ -62,3 +62,52 @@ test('each featured project on the homepage links to its case study', async () =
   for (const id of ['societyos', 'aegis', 'mailroom']) assert.ok(html.includes(`href="/work/${id}/"`), id);
   assert.doesNotMatch(html, /href="\/work\/(terraform|rag|drift)\//);
 });
+
+for (const [id, previous, next] of [['societyos', 'mailroom', 'aegis'], ['aegis', 'societyos', 'mailroom'], ['mailroom', 'aegis', 'societyos']]) {
+  test(`the ${id} case study ends with links to contact, the résumé and its neighbouring case studies`, async () => {
+    const html = await readFile(new URL(`../dist/work/${id}/index.html`, import.meta.url), 'utf8');
+    const ending = html.match(/<section class="next-steps" aria-labelledby="next-steps">[^]*?<\/section><\/main>/)?.[0] ?? '';
+    const hrefs = [...ending.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)].map(([, href]) => href);
+    assert.deepEqual(hrefs, ['/#contact', '/resume/', `/work/${previous}/`, `/work/${next}/`]);
+    assert.match(ending, new RegExp(`href="/work/${previous}/" rel="prev"`));
+    assert.match(ending, new RegExp(`href="/work/${next}/" rel="next"`));
+  });
+}
+
+const caseStudies = ['work/societyos/index.html', 'work/aegis/index.html', 'work/mailroom/index.html'];
+
+test('shared pages carry a locale and Twitter tags that match their Open Graph tags', async () => {
+  for (const path of [...caseStudies, 'resume/index.html']) {
+    const html = await readFile(new URL(`../dist/${path}`, import.meta.url), 'utf8');
+    const content = (key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]+)"`))?.[1];
+    assert.equal(content('og:locale'), 'en_IN', path);
+    for (const key of ['title', 'description']) {
+      assert.ok(content(`og:${key}`), `${path}: og:${key}`);
+      assert.equal(content(`twitter:${key}`), content(`og:${key}`), `${path}: twitter:${key}`);
+    }
+  }
+});
+
+test('static pages declare their dark-only colours and preload exactly the fonts their stylesheet loads', async () => {
+  const css = await readFile(new URL('../dist/static-pages.css', import.meta.url), 'utf8');
+  const fonts = [...css.matchAll(/url\('([^']+\.woff2)'\)/g)].map(([, url]) => url).sort();
+  assert.ok(fonts.length > 0);
+  for (const path of [...caseStudies, 'resume/index.html', '404.html']) {
+    const html = await readFile(new URL(`../dist/${path}`, import.meta.url), 'utf8');
+    assert.match(html, /<meta name="color-scheme" content="dark"\/>/, path);
+    assert.match(html, /<meta name="theme-color" content="#000000"\/>/, path);
+    const preloads = [...html.matchAll(/<link rel="preload"[^>]*>/g)].map(([tag]) => tag);
+    for (const tag of preloads) {
+      // Fonts are always fetched in CORS mode, so a preload without crossorigin is downloaded twice.
+      for (const attribute of ['as="font"', 'type="font/woff2"', 'crossorigin=']) assert.ok(tag.toLowerCase().includes(attribute), `${path}: ${tag}`);
+    }
+    assert.deepEqual(preloads.map((tag) => tag.match(/href="([^"]+)"/)?.[1]).sort(), fonts, path);
+  }
+});
+
+test('links on static pages are at least 44px tall on small and touch screens', async () => {
+  const css = await readFile(new URL('../dist/static-pages.css', import.meta.url), 'utf8');
+  const touch = css.match(/@media screen and \(max-width: 48rem\), screen and \(pointer: coarse\) \{\n([^]*?)\n\}/)?.[1] ?? '';
+  const [, selectors = ''] = touch.match(/^\s*([^{]+?) \{[^}]*min-height: 2\.75rem;/m) ?? [];
+  for (const selector of ['.topnav a', '.contact-links a', '.meta a', 'h3 a']) assert.ok(selectors.split(', ').includes(selector), selector);
+});
