@@ -100,8 +100,9 @@ export function Hero() {
             IAM Intern at North Star Identity
           </m.p>
 
-          <h1 className="hero-type mt-6 whitespace-nowrap text-right text-[2.25rem] leading-none sm:mt-8 sm:text-[4.5rem]">
-            <MaskedLine delay={0.15} tracking="0em">
+          {/* The name is 9.47em wide in Akira Expanded, its widest font, so 1/9.5 of the line always fits. It may still wrap, for browsers that enlarge text after layout units are resolved. */}
+          <h1 className="hero-type @container mt-6 text-right leading-none sm:mt-8">
+            <MaskedLine delay={0.15} tracking="0em" className="text-[min(2.25rem,calc(100cqw/9.5))] sm:text-[min(4.5rem,calc(100cqw/9.5))]">
               Suraj Patel
             </MaskedLine>
           </h1>
