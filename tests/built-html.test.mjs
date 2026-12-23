@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PAGES, personJsonLd } from '../scripts/seo.mjs'
+import { PAGES, pageJsonLd } from '../scripts/seo.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const read = (path) => readFile(new URL(path, dist), 'utf8')
@@ -27,7 +27,8 @@ test('the homepage is titled, described and structured for the name "Suraj Patel
     assert.match(html, new RegExp(`${attr}="${prefix}image"`))
   }
   assert.match(html, /property="og:url"\s+content="https:\/\/thepatelsuraj\.dev\/"/)
-  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1] ?? 'null')
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1] ?? 'null')
+  const ld = graph['@graph'].find((item) => item['@type'] === 'Person')
   assert.equal(ld.name, 'Suraj Patel')
   assert.equal(ld.jobTitle, 'IAM Intern')
   assert.equal(ld.worksFor.name, 'North Star Identity')
@@ -79,11 +80,45 @@ test('every internal link and in-page anchor in the built HTML resolves', async 
   }
 })
 
-test('the homepage carries exactly the generated JSON-LD', async () => {
-  const html = await read('index.html')
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
-  assert.equal(blocks.length, 1)
-  assert.deepEqual(JSON.parse(blocks[0][1]), JSON.parse(JSON.stringify(personJsonLd())))
+const jsonLdBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, body]) => body)
+
+test('every indexed page carries exactly its generated JSON-LD, in the head', async () => {
+  for (const page of PAGES) {
+    const html = await read(pagePath(page))
+    const blocks = jsonLdBlocks(html)
+    assert.equal(blocks.length, 1, page)
+    assert.deepEqual(JSON.parse(blocks[0]), JSON.parse(JSON.stringify(pageJsonLd(page))), page)
+    assert.equal(jsonLdBlocks(html.slice(0, html.indexOf('</head>'))).length, 1, `${page}: JSON-LD is outside the head`)
+  }
+  assert.equal(jsonLdBlocks(await read('404.html')).length, 0)
+})
+
+const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#x27;', "'").replaceAll('&quot;', '"')
+
+test('the JSON-LD states only what its page shows', async () => {
+  for (const page of PAGES) {
+    const html = await read(pagePath(page))
+    const body = html.slice(html.indexOf('<body'))
+    const text = decode(body.replace(/<[^>]+>/g, ' '))
+    const shows = (value) => assert.ok(text.includes(value), `${page}: "${value}" is not shown`)
+    const links = (href) => assert.ok(body.includes(`href="${href}"`), `${page}: ${href} is not linked`)
+    const graph = pageJsonLd(page)['@graph']
+    const person = graph.find((item) => item['@type'] === 'Person')
+    for (const href of person.sameAs ?? []) links(href)
+    // "&" and "and" are the same word here.
+    const spelled = text.replaceAll('&', 'and')
+    for (const topic of person.knowsAbout ?? []) assert.ok(spelled.includes(topic), `${page}: "${topic}" is not shown`)
+    for (const value of [person.jobTitle, person.worksFor?.name, person.alumniOf?.name, person.address?.addressLocality]) {
+      if (value) shows(value)
+    }
+    for (const code of graph.filter((item) => item['@type'] === 'SoftwareSourceCode')) {
+      shows(code.name)
+      shows(code.description)
+      links(code.codeRepository)
+    }
+    const { name } = graph.find((item) => item['@id'] === `https://thepatelsuraj.dev${page}#webpage`)
+    assert.ok(decode(html.match(/<title>([^<]+)<\/title>/)[1]).startsWith(name), `${page}: ${name}`)
+  }
 })
 
 test('the sitemap lists pages that exist in the build', async () => {
