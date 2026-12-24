@@ -2,6 +2,7 @@ import { useState } from "react";
 import { projects, type Project } from "../data/content";
 import { actionsUrl, repoStats } from "../data/repo-stats";
 import { describeStats } from "../data/repo-stats-format";
+import { useHydrated } from "../useHydrated";
 import { LabelCell } from "./LabelCell";
 import { ProjectPlate } from "./ProjectPlate";
 import { Reveal } from "./Reveal";
@@ -17,6 +18,7 @@ const ROW_SHAPES = [
 
 function WorkRow({ project, index, flip }: { project: Project; index: number; flip: boolean }) {
   const [open, setOpen] = useState(false);
+  const hydrated = useHydrated();
   // Pointing at or focusing a step previews it on the plate; clicking keeps it there.
   const [previewed, setPreviewed] = useState<number | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
@@ -43,7 +45,11 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
         </div>
       </a>
 
-      <div className={`flex flex-col px-4 pb-6 pt-4 sm:px-6 ${shape.drop} ${flip ? "md:order-1" : ""}`}>
+      <div
+        // Scroll margins keep whatever has keyboard focus, outline included, clear of the sticky header and, while the
+        // plate is sticky too, of the plate: three quarters of the screen width, plus at most 81px with the header.
+        className={`flex flex-col px-4 pb-6 pt-4 sm:px-6 [&_:is(a,button)]:scroll-mt-20 [&_:is(a,button)]:scroll-mb-3 ${open ? "max-md:portrait:[&_:is(a,button)]:scroll-mt-[calc(75vw+5.5rem)]" : ""} ${shape.drop} ${flip ? "md:order-1" : ""}`}
+      >
         <span className="label text-white/50">{project.year}</span>
 
         <h3 className="display mt-10 text-[2.9rem] sm:text-[3.6rem]">
@@ -93,30 +99,55 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
           )}
         </dl>
 
+        {/* Before the steps, so Tab goes from here into them; `order-1` shows it, and the stack list, below them. */}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={`${project.id}-how`}
+          className="label order-1 mt-5 self-start border-b border-white/40 pb-1 transition-colors hover:border-white"
+        >
+          {open ? "− Hide steps" : "+ How it works"}
+        </button>
+
         {/* Always in the DOM so aria-controls has a real target; `hidden` only hides it. */}
         <div
           id={`${project.id}-how`}
           className={`mt-5 max-w-[54ch] border-l border-white/40 pl-4 text-[15px] leading-[1.55] text-white/70${open ? "" : " hidden"}`}
         >
           <ol>
-            {project.how.map((step, i) => (
-              <li key={step}>
-                <button
-                  type="button"
-                  aria-pressed={pinned === i}
-                  onClick={() => setPinned(pinned === i ? null : i)}
-                  // Taps also fire pointer and focus events; ignoring them there lets a second tap clear the step.
-                  onPointerEnter={(event) => event.pointerType === "mouse" && setPreviewed(i)}
-                  onPointerLeave={() => setPreviewed(null)}
-                  onFocus={(event) => event.currentTarget.matches(":focus-visible") && setPreviewed(i)}
-                  onBlur={() => setPreviewed(null)}
-                  className={`grid w-full cursor-pointer select-text grid-cols-[2.25rem_1fr] py-1.5 text-left transition-colors duration-300 ${activeStep === i ? "text-white" : ""}`}
-                >
-                  <span className={`label pt-[3px] ${activeStep === i ? "text-white" : "text-white/60"}`}>{String(i + 1).padStart(2, "0")}</span>
+            {project.how.map((step, i) => {
+              const tone = activeStep === i ? "text-white" : "";
+              const content = (
+                <>
+                  <span className={`label pt-[3px] ${tone || "text-white/60"}`}>{String(i + 1).padStart(2, "0")}</span>
                   <span>{step}</span>
-                </button>
-              </li>
-            ))}
+                </>
+              );
+              const row = "grid w-full grid-cols-[2.25rem_1fr] py-1.5";
+
+              return (
+                <li key={step}>
+                  {hydrated ? (
+                    <button
+                      type="button"
+                      aria-pressed={pinned === i}
+                      onClick={() => setPinned(pinned === i ? null : i)}
+                      // Taps also fire pointer and focus events; ignoring them there lets a second tap clear the step.
+                      onPointerEnter={(event) => event.pointerType === "mouse" && setPreviewed(i)}
+                      onPointerLeave={() => setPreviewed(null)}
+                      onFocus={(event) => event.currentTarget.matches(":focus-visible") && setPreviewed(i)}
+                      onBlur={() => setPreviewed(null)}
+                      className={`${row} cursor-pointer select-text text-left transition-colors duration-300 ${tone}`}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div className={row}>{content}</div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
           {project.details.length > 0 && (
             <ul className="mt-4 space-y-3 border-t border-white/20 pt-4">
@@ -126,17 +157,8 @@ function WorkRow({ project, index, flip }: { project: Project; index: number; fl
             </ul>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls={`${project.id}-how`}
-          className="label mt-5 self-start border-b border-white/40 pb-1 transition-colors hover:border-white"
-        >
-          {open ? "− Hide steps" : "+ How it works"}
-        </button>
 
-        <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 pt-10">
+        <ul className="order-1 mt-auto flex flex-wrap gap-x-4 gap-y-1.5 pt-10">
           {project.stack.map((tech) => (
             <li key={tech} className="label text-white/55">
               {tech}
