@@ -7,7 +7,16 @@
   src: url("/fonts/akira-expanded.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  /* Never swapped in after the page is showing; index.html preloads it (9 kB) so it is normally ready in time. */
+  font-display: optional;
+}
+
+/* Arial Bold scaled so that "SURAJ PATEL" is as wide as in Akira Expanded: the name then takes the same number of
+   lines in either font, even when enlarged text makes it wrap. */
+@font-face {
+  font-family: "Akira Expanded Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 139.3%;
 }
 
 /* Times sized to Instrument Serif's average letter width and line box, so text keeps its place when the web font arrives. */
@@ -31,7 +40,7 @@
 }
 
 @theme {
-  --font-hero: "Akira Expanded", "Arial Black", sans-serif;
+  --font-hero: "Akira Expanded", "Akira Expanded Fallback", "Arial Black", sans-serif;
   --font-display: "Instrument Serif", "Instrument Serif Fallback", "Times New Roman", serif;
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
