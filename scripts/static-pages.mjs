@@ -3,8 +3,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import { projects } from "../src/data/content.ts";
+import { addJsonLd, pageJsonLd } from "./seo.mjs";
 
 const dist = new URL("../dist/", import.meta.url);
+
+const render = (component, props) => `<!doctype html>${renderToStaticMarkup(createElement(component, props))}`;
 
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 try {
@@ -14,10 +17,10 @@ try {
   await Promise.all(featured.map((project) => mkdir(new URL(`work/${project.id}/`, dist), { recursive: true })));
   await Promise.all([
     ...featured.map((project) =>
-      writeFile(new URL(`work/${project.id}/index.html`, dist), `<!doctype html>${renderToStaticMarkup(createElement(CaseStudyPage, { project }))}`),
+      writeFile(new URL(`work/${project.id}/index.html`, dist), addJsonLd(render(CaseStudyPage, { project }), pageJsonLd(`/work/${project.id}/`))),
     ),
-    writeFile(new URL("resume/index.html", dist), `<!doctype html>${renderToStaticMarkup(createElement(ResumePage))}`),
-    writeFile(new URL("404.html", dist), `<!doctype html>${renderToStaticMarkup(createElement(NotFoundPage))}`),
+    writeFile(new URL("resume/index.html", dist), addJsonLd(render(ResumePage), pageJsonLd("/resume/"))),
+    writeFile(new URL("404.html", dist), render(NotFoundPage)),
   ]);
 } finally {
   await server.close();

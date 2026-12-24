@@ -51,7 +51,7 @@ Because the output is plain static files, any static host also works:
 - **Netlify**: drag-and-drop the `dist/` folder, or connect the repo (build command `npm run build`, publish directory `dist`)
 - **GitHub Pages**: push `dist/` to a `gh-pages` branch, or use the `gh-pages` npm package
 
-The reference Nginx configuration in `deploy/nginx-portfolio.conf` mirrors the live vhost (CSP with per-page style hashes, cache headers, 404 handling). It is not deployed by CI; install changes on the VPS separately, and `tests/built-html.test.mjs` fails if an inline `<style>` or `<script>` in the build is not allowed by its CSP. The HTML résumé at `/resume/`, the homepage JSON-LD and `sitemap.xml` are generated at build time from `src/data/content.ts` (`scripts/seo.mjs`), so there is no hand-edited sitemap.
+The reference Nginx configuration in `deploy/nginx-portfolio.conf` mirrors the live vhost (CSP with per-page style hashes, cache headers, 404 handling). It is not deployed by CI; install changes on the VPS separately, and `tests/built-html.test.mjs` fails if an inline `<style>` or `<script>` in the build is not allowed by its CSP. The HTML résumé at `/resume/`, the JSON-LD on every indexed page and `sitemap.xml` are generated at build time from `src/data/content.ts` (`scripts/seo.mjs`), so there is no hand-edited sitemap.
 
 `.github/workflows/uptime.yml` checks the public homepage hourly and can also be run manually. Failure notifications depend on GitHub Actions notification settings; scheduled runs are not a substitute for a dedicated uptime service. Update the expiry in `public/.well-known/security.txt` before 4 December 2027.
 
