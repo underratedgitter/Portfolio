@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PAGES, personJsonLd } from '../scripts/seo.mjs'
+import { PAGES, pageJsonLd } from '../scripts/seo.mjs'
+import { profile } from '../src/data/content.ts'
 
 const dist = new URL('../dist/', import.meta.url)
 const read = (path) => readFile(new URL(path, dist), 'utf8')
@@ -27,7 +28,8 @@ test('the homepage is titled, described and structured for the name "Suraj Patel
     assert.match(html, new RegExp(`${attr}="${prefix}image"`))
   }
   assert.match(html, /property="og:url"\s+content="https:\/\/thepatelsuraj\.dev\/"/)
-  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1] ?? 'null')
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1] ?? 'null')
+  const ld = graph['@graph'].find((item) => item['@type'] === 'Person')
   assert.equal(ld.name, 'Suraj Patel')
   assert.equal(ld.jobTitle, 'IAM Intern')
   assert.equal(ld.worksFor.name, 'North Star Identity')
@@ -79,11 +81,58 @@ test('every internal link and in-page anchor in the built HTML resolves', async 
   }
 })
 
-test('the homepage carries exactly the generated JSON-LD', async () => {
-  const html = await read('index.html')
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
-  assert.equal(blocks.length, 1)
-  assert.deepEqual(JSON.parse(blocks[0][1]), JSON.parse(JSON.stringify(personJsonLd())))
+const jsonLdBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, body]) => body)
+
+test('every indexed page carries exactly its generated JSON-LD, in the head', async () => {
+  for (const page of PAGES) {
+    const html = await read(pagePath(page))
+    const blocks = jsonLdBlocks(html)
+    assert.equal(blocks.length, 1, page)
+    assert.deepEqual(JSON.parse(blocks[0]), JSON.parse(JSON.stringify(pageJsonLd(page))), page)
+    assert.equal(jsonLdBlocks(html.slice(0, html.indexOf('</head>'))).length, 1, `${page}: JSON-LD is outside the head`)
+  }
+  assert.equal(jsonLdBlocks(await read('404.html')).length, 0)
+})
+
+const decode = (text) => text.replaceAll('&amp;', '&').replaceAll('&#x27;', "'").replaceAll('&quot;', '"')
+
+test('the JSON-LD states only what its page shows', async () => {
+  for (const page of PAGES) {
+    const html = await read(pagePath(page))
+    const body = html.slice(html.indexOf('<body'))
+    const text = decode(body.replace(/<[^>]+>/g, ' '))
+    const shows = (value) => assert.ok(text.includes(value), `${page}: "${value}" is not shown`)
+    const links = (href) => assert.ok(body.includes(`href="${href}"`), `${page}: ${href} is not linked`)
+    const graph = pageJsonLd(page)['@graph']
+    const person = graph.find((item) => item['@type'] === 'Person')
+    for (const href of person.sameAs ?? []) links(href)
+    // "&" and "and" are the same word here.
+    const spelled = text.replaceAll('&', 'and')
+    for (const topic of person.knowsAbout ?? []) assert.ok(spelled.includes(topic), `${page}: "${topic}" is not shown`)
+    for (const value of [person.jobTitle, person.worksFor?.name, person.alumniOf?.name, person.address?.addressLocality]) {
+      if (value) shows(value)
+    }
+    for (const code of graph.filter((item) => item['@type'] === 'SoftwareSourceCode')) {
+      shows(code.name)
+      shows(code.description)
+      links(code.codeRepository)
+    }
+    const { name } = graph.find((item) => item['@id'] === `https://thepatelsuraj.dev${page}#webpage`)
+    assert.ok(decode(html.match(/<title>([^<]+)<\/title>/)[1]).startsWith(name), `${page}: ${name}`)
+  }
+})
+
+test('the JSON-LD calls nobody an alumnus while the page text calls them a student', async () => {
+  // alumniOf is for former students. The bio is the text that says which one applies, on the homepage and the résumé.
+  const student = profile.bio.find((paragraph) => /\bstudent\b/i.test(paragraph))
+  for (const page of ['/', '/resume/']) {
+    const text = decode((await read(pagePath(page))).replace(/<[^>]+>/g, ' '))
+    for (const paragraph of profile.bio) assert.ok(text.includes(paragraph), `${page}: the bio is not shown`)
+  }
+  for (const page of PAGES) {
+    const [data] = jsonLdBlocks(await read(pagePath(page)))
+    if (student) assert.doesNotMatch(data, /"alumni(Of)?"/, `${page}: the bio says "${student.slice(0, 40)}…"`)
+  }
 })
 
 test('the sitemap lists pages that exist in the build', async () => {
@@ -106,6 +155,40 @@ test('inline <style> blocks fit the style-src hashes in the Nginx reference conf
   }
 })
 
+// Attribute names of every tag, split the way an HTML parser does: whitespace or "/" separates attributes, and none is
+// needed after a closing quote. Every "<" and letter starts a tag here, even in comments and quoted values, so a tag
+// this misreads cannot hide the next one.
+function eventAttributes(html) {
+  const found = []
+  for (const tag of html.matchAll(/<[a-z][^\t\n\f\r />]*/gi)) {
+    const attribute = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*))?/y
+    attribute.lastIndex = tag.index + tag[0].length
+    for (let match = attribute.exec(html); match; match = attribute.exec(html)) {
+      if (/^on/i.test(match[1])) found.push(`${tag[0]} ${match[1]}`)
+    }
+  }
+  return found
+}
+
+test('event attributes are found however they are separated, and only in tags', () => {
+  for (const html of [
+    '<svg/onload="alert(1)"></svg>',
+    '<svg onload="alert(1)"></svg>',
+    '<svg\n\tONLOAD\n=\nalert(1)>',
+    '<img src="x"onerror="alert(1)">',
+    "<img alt='a > b'/onerror='alert(1)'>",
+    '<img src=x / onerror=alert(1)>',
+    '<img alt=""//onerror=alert(1)>',
+    '<body onpageshow>',
+    '<p title="unclosed><svg/onload=alert(1)>',
+  ]) {
+    assert.equal(eventAttributes(html).length, 1, html)
+  }
+  for (const html of ['<p>Turn on = off</p>', '<a href="/on/onload=x">on</a>', '<a href=/x/onload=1>', '<p title="set onload=x">', '<p data-on="x" content="x">']) {
+    assert.deepEqual(eventAttributes(html), [], html)
+  }
+})
+
 test('inline scripts fit the Content-Security-Policy in the Nginx reference config', async () => {
   const conf = await readFile(new URL('../deploy/nginx-portfolio.conf', import.meta.url), 'utf8')
   const location = cspFromNginxConf(conf)
@@ -114,7 +197,7 @@ test('inline scripts fit the Content-Security-Policy in the Nginx reference conf
 
   for (const page of pages) {
     const html = await read(page)
-    assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${page}: inline event handlers are blocked by script-src`)
+    assert.deepEqual(eventAttributes(html), [], `${page}: inline event handlers are blocked by script-src`)
     for (const [, attributes, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
       const type = attributes.match(/\btype="([^"]*)"/)?.[1] ?? 'text/javascript'
       const src = attributes.match(/\bsrc="([^"]*)"/)?.[1]
