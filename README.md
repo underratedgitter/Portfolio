@@ -27,7 +27,7 @@ npm run lint -- --deny-warnings   # how CI runs it
 ## Test
 
 ```bash
-npm test        # build, then run the prerender and static-page tests in tests/
+npm test        # build, then run the tests in tests/ (the hero name test needs Chrome; set `CHROME_PATH` if it is not the macOS default)
 python3 -m unittest discover -s deploy -p 'test_*.py'   # the deploy script, against a sandbox release root
 npm run lighthouse   # after a build: Lighthouse budgets on every page in dist/ (needs Chrome)
 ```
