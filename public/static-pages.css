@@ -15,6 +15,8 @@ html { background: #000; color: #fff; }
 body { margin: 0; font: 400 1rem/1.6 Geist, sans-serif; }
 a { color: inherit; text-underline-offset: .2em; }
 a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.skip-link { position: fixed; top: 1rem; left: 1rem; z-index: 1; padding: .75rem 1rem; color: #000; background: #fff; }
+.skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sheet { max-width: 66rem; margin: 0 auto; padding: 0 1.5rem 4rem; }
 .topnav { display: flex; justify-content: space-between; gap: 1rem; padding: 1.4rem 0; border-bottom: 1px solid #aaa; }
 .intro { padding: 3.5rem 0; }
@@ -56,7 +58,7 @@ dd { margin: 0; }
   html { background: #fff; color: #000; }
   body { font-size: 9pt; line-height: 1.35; }
   .sheet { max-width: none; padding: 0; }
-  .topnav, .eyebrow, .next-steps { display: none; }
+  .skip-link, .topnav, .eyebrow, .next-steps { display: none; }
   .intro { padding: 0 0 .5rem; }
   .intro p, .sheet p, .sheet li { margin-top: .15rem; margin-bottom: .15rem; }
   .sheet section { border-color: #888; padding: .45rem 0; }

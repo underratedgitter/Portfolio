@@ -116,6 +116,13 @@ test('the JSON-LD states only what its page shows', async () => {
       shows(code.name)
       shows(code.description)
       links(code.codeRepository)
+      assert.ok(code.keywords?.length > 0, `${page}: ${code.name} has no topics`)
+      for (const topic of code.keywords) shows(topic)
+      if (page !== '/') assert.ok(html.includes(`<link rel="canonical" href="${code.url}"/>`), `${page}: ${code.url} is not its address`)
+      else links(new URL(code.url).pathname)
+    }
+    for (const list of graph.filter((item) => item['@type'] === 'BreadcrumbList')) {
+      for (const { name } of list.itemListElement) shows(name)
     }
     const { name } = graph.find((item) => item['@id'] === `https://thepatelsuraj.dev${page}#webpage`)
     assert.ok(decode(html.match(/<title>([^<]+)<\/title>/)[1]).startsWith(name), `${page}: ${name}`)

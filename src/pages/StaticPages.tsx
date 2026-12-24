@@ -8,7 +8,8 @@ type Meta = { path: string; description: string; image: string } | { noindex: tr
 // The fonts static-pages.css loads: both are used above the fold on every static page.
 const FONTS = ["/fonts/google/instrument-serif-normal-400-latin.woff2", "/fonts/google/geist-normal-300-600-latin.woff2"];
 
-function Page({ title, meta, ogType = "profile", children }: { title: string; meta: Meta; ogType?: string; children: ReactNode }) {
+// `skipTo` is the id of the first content after the page's navigation.
+function Page({ title, meta, ogType = "profile", skipTo, children }: { title: string; meta: Meta; ogType?: string; skipTo?: string; children: ReactNode }) {
   const fullTitle = `${title} — Suraj Patel`;
   return (
     <html lang="en">
@@ -33,6 +34,7 @@ function Page({ title, meta, ogType = "profile", children }: { title: string; me
             <meta property="og:image" content={`${siteOrigin}${meta.image}`} />
             <meta property="og:image:width" content="1200" />
             <meta property="og:image:height" content="630" />
+            <meta property="og:image:type" content="image/png" />
             <meta property="og:image:alt" content={`${fullTitle}`} />
             <meta name="twitter:card" content="summary_large_image" />
             <meta name="twitter:title" content={fullTitle} />
@@ -44,7 +46,10 @@ function Page({ title, meta, ogType = "profile", children }: { title: string; me
         {FONTS.map((href) => <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />)}
         <link rel="stylesheet" href="/static-pages.css" />
       </head>
-      <body>{children}</body>
+      <body>
+        {skipTo && <a className="skip-link" href={`#${skipTo}`}>Skip to content</a>}
+        {children}
+      </body>
     </html>
   );
 }
@@ -53,8 +58,9 @@ const RESUME_DESCRIPTION =
   "Résumé of Suraj Patel, IAM Intern at North Star Identity: experience, selected projects, skills, education and certifications.";
 
 export function ResumePage() {
+  // The PDF is printed from <main>, so the skip link uses an id that was already there: the first section's heading.
   return (
-    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION, image: "/og/resume.png" }}>
+    <Page title="Résumé" meta={{ path: "/resume/", description: RESUME_DESCRIPTION, image: "/og/resume.png" }} skipTo="summary">
       <main className="sheet">
         <nav className="topnav" aria-label="Page navigation">
           <a href="/">Portfolio</a>
@@ -130,13 +136,18 @@ export function CaseStudyPage({ project }: { project: Project }) {
   const previous = featured.at(position - 1) ?? project;
   const next = featured[(position + 1) % featured.length];
   return (
-    <Page title={project.name} meta={{ path: `/work/${project.id}/`, description: project.description, image: `/og/${project.id}.png` }} ogType="article">
+    <Page
+      title={`${project.name}: ${project.tagline}`}
+      meta={{ path: `/work/${project.id}/`, description: project.description, image: `/og/${project.id}.png` }}
+      ogType="article"
+      skipTo="content"
+    >
       <main className="sheet">
         <nav className="topnav" aria-label="Page navigation">
           <a href="/#work">Portfolio</a>
           <a href="/resume/">Résumé</a>
         </nav>
-        <header className="intro">
+        <header className="intro" id="content">
           <p className="eyebrow">Case study · {project.year}</p>
           <h1>{project.name}</h1>
           <p>{project.tagline}</p>
