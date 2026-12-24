@@ -2,13 +2,18 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+// The one script element a static page may have is its JSON-LD, which is data: browsers never run it.
+const assertNoJavaScript = (html) => {
+  assert.deepEqual([...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag), ['<script type="application/ld+json">']);
+};
+
 test('HTML résumé is readable without JavaScript and links to the PDF', async () => {
   const html = await readFile(new URL('../dist/resume/index.html', import.meta.url), 'utf8');
   assert.match(html, /<h1[^>]*>Suraj Patel<\/h1>/);
   assert.match(html, /D-Tech Solution Integrators/);
   assert.match(html, /P\.P\. Savani University/);
   assert.match(html, /href="\/Suraj_Patel_Resume\.pdf"/);
-  assert.doesNotMatch(html, /<script\b/i);
+  assertNoJavaScript(html);
 });
 
 test('the current role is listed as scannable highlights on the résumé and homepage', async () => {
@@ -53,7 +58,7 @@ for (const [id, name, repo] of [['societyos', 'SocietyOS', 'SocietyOS'], ['aegis
     assert.ok(html.includes(`href="https://github.com/underratedgitter/${repo}"`));
     assert.ok(html.includes(`<link rel="canonical" href="https://thepatelsuraj.dev/work/${id}/"/>`));
     assert.match(html, /<meta name="description" content="[^"]{40,}"/);
-    assert.doesNotMatch(html, /<script\b/i);
+    assertNoJavaScript(html);
   });
 }
 

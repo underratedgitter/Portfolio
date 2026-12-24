@@ -34,7 +34,11 @@ export function About() {
               Download <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">↗</span>
             </p>
           </a>
-          <a href="/resume/" className="label inline-block underline underline-offset-4">
+          {/* The negative margins keep the spacing between lines while the link itself grows to 44px. */}
+          <a
+            href="/resume/"
+            className="label inline-flex min-w-11 items-center underline underline-offset-4 max-md:-my-3.5 max-md:min-h-11 pointer-coarse:-my-3.5 pointer-coarse:min-h-11"
+          >
             Read HTML résumé
           </a>
           <div>
@@ -58,7 +62,7 @@ export function About() {
               href={profile.linkedinCertifications}
               target="_blank"
               rel="noreferrer"
-              className="group label mt-5 inline-flex items-center gap-2 border-b border-white/40 pb-1 transition-colors duration-200 hover:border-white"
+              className="group label mt-5 inline-flex min-w-11 items-end gap-2 border-b border-white/40 pb-1 transition-colors duration-200 hover:border-white max-md:mt-0 max-md:min-h-11 pointer-coarse:mt-0 pointer-coarse:min-h-11"
             >
               View credentials on LinkedIn
               <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">↗</span>
