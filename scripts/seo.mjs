@@ -48,16 +48,29 @@ function caseStudy(project) {
   const path = `/work/${project.id}/`
   const id = `${ORIGIN}${path}#project`
   return [
-    webPage('WebPage', path, `${project.name} — Suraj Patel`, id),
+    webPage('WebPage', path, `${project.name}: ${project.tagline} — Suraj Patel`, id),
     {
       '@type': 'SoftwareSourceCode',
       '@id': id,
       name: project.name,
       description: project.description,
+      url: `${ORIGIN}${path}`,
+      keywords: project.stack,
       codeRepository: project.href,
       author: ref(PERSON),
     },
   ]
+}
+
+// Only on the case study's own page: search engines read every breadcrumb list as a trail to the page that carries it.
+function breadcrumb(project) {
+  const path = `/work/${project.id}/`
+  const trail = [['Portfolio', '/'], [project.name, path]]
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${ORIGIN}${path}#breadcrumb`,
+    itemListElement: trail.map(([name, to], index) => ({ '@type': 'ListItem', position: index + 1, name, item: `${ORIGIN}${to}` })),
+  }
 }
 
 // Search engines read one page at a time, so each graph also holds a node for everything it refers to.
@@ -68,7 +81,7 @@ function pageNodes(page) {
   if (page === '/resume/') return [person(), resumePage]
   const project = featured.find(({ id }) => page === `/work/${id}/`)
   if (!project) throw new Error(`No structured data for ${page}`)
-  return [personName, ...caseStudy(project)]
+  return [personName, ...caseStudy(project), breadcrumb(project)]
 }
 
 /** The JSON-LD graph of one of PAGES. State only what that page shows. */

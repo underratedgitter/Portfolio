@@ -93,6 +93,34 @@ test('shared pages carry a locale and Twitter tags that match their Open Graph t
   }
 });
 
+test('case study titles say what the project is, in a length search results show in full', async () => {
+  for (const path of caseStudies) {
+    const html = await readFile(new URL(`../dist/${path}`, import.meta.url), 'utf8');
+    const [, name] = html.match(/<h1>([^<]+)<\/h1>/) ?? [];
+    const [, tagline] = html.match(/<h1>[^<]+<\/h1><p>([^<]+)<\/p>/) ?? [];
+    const [, title] = html.match(/<title>([^<]+)<\/title>/) ?? [];
+    assert.ok(name && tagline, path);
+    assert.equal(title, `${name}: ${tagline} — Suraj Patel`, path);
+    // Search engines cut titles by width; about 60 characters fit.
+    assert.ok(title.length <= 60, `${path}: ${title.length} characters`);
+    const { '@graph': graph } = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)</)[1]);
+    assert.equal(graph.find((node) => node['@type'] === 'WebPage').name, title, path);
+  }
+});
+
+test('the résumé and case studies start with a link that skips their navigation', async () => {
+  for (const path of [...caseStudies, 'resume/index.html']) {
+    const html = await readFile(new URL(`../dist/${path}`, import.meta.url), 'utf8');
+    const body = html.slice(html.indexOf('<body>'));
+    const [, id] = body.match(/^<body><a class="skip-link" href="#([^"]+)">Skip to content<\/a>/) ?? [];
+    assert.ok(id, `${path}: the first element is not a skip link`);
+    const target = body.indexOf(` id="${id}"`);
+    // The navigation is inside <main>, so a link to <main> would skip nothing.
+    assert.ok(target > body.indexOf('</nav>'), `${path}: #${id} is not after the navigation`);
+    assert.ok(target < body.indexOf('<section', body.indexOf('<section') + 1), `${path}: #${id} skips content`);
+  }
+});
+
 test('static pages declare their dark-only colours and preload exactly the fonts their stylesheet loads', async () => {
   const css = await readFile(new URL('../dist/static-pages.css', import.meta.url), 'utf8');
   const fonts = [...css.matchAll(/url\('([^']+\.woff2)'\)/g)].map(([, url]) => url).sort();
@@ -128,4 +156,15 @@ test('the focus outline does not take the black text colour of a hovered link on
   assert.match(css, /^a:focus-visible \{ outline: 2px solid #fff; outline-offset: 4px; \}$/m);
   // The pager links touch, so theirs is drawn inside the link, in the colour that contrasts with its own background.
   assert.match(css, /^\.pager a:focus-visible \{ outline-color: currentColor; outline-offset: -8px; \}$/m);
+});
+
+test('the skip link is hidden until it has focus, and never printed', async () => {
+  const css = await readFile(new URL('../dist/static-pages.css', import.meta.url), 'utf8');
+  // Hidden by clipping: display: none or visibility: hidden would also take it out of the tab order.
+  const [, hidden = ''] = css.match(/^\.skip-link:not\(:focus\) \{([^}]*)\}$/m) ?? [];
+  assert.match(hidden, /clip-path: inset\(50%\);/);
+  assert.doesNotMatch(hidden, /display:|visibility:/);
+  const print = css.slice(css.indexOf('@media print'));
+  const [, selectors = ''] = print.match(/^ {2}([^{\n]+) \{ display: none; \}$/m) ?? [];
+  assert.ok(selectors.split(', ').includes('.skip-link'), selectors);
 });

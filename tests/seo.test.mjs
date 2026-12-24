@@ -69,9 +69,25 @@ test('each case study is about source code written by the person, described the 
     assert.equal(code.name, project.name)
     assert.equal(code.description, project.description)
     assert.equal(code.codeRepository, project.href)
+    assert.equal(code.url, `${ORIGIN}${page}`)
+    assert.deepEqual(code.keywords, project.stack)
     assert.deepEqual(code.author, ref('/#person'))
     assert.deepEqual(node('/', `${page}#project`), code)
     assert.deepEqual(node('/', `${page}#webpage`), node(page, `${page}#webpage`))
+  }
+})
+
+test('each case study, and no other page, names its place in the site', () => {
+  for (const page of PAGES) {
+    const lists = pageJsonLd(page)['@graph'].filter((item) => item['@type'] === 'BreadcrumbList')
+    const project = projects.find(({ id }) => page === `/work/${id}/`)
+    // A list on another page would be read as that page's own trail.
+    assert.equal(lists.length, project ? 1 : 0, page)
+    if (!project) continue
+    assert.deepEqual(lists[0].itemListElement, [
+      { '@type': 'ListItem', position: 1, name: 'Portfolio', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: project.name, item: `${ORIGIN}${page}` },
+    ])
   }
 })
 
@@ -114,6 +130,7 @@ test('every page has its own 1200×630 preview image that exists in the build', 
     assert.match(html, /<meta name="twitter:card" content="summary_large_image"/)
     const png = await readFile(new URL(`../dist${image}`, import.meta.url))
     assert.equal(png.subarray(1, 4).toString(), 'PNG', `${image} is not a PNG`)
+    assert.equal(html.match(/<meta property="og:image:type" content="([^"]+)"/)?.[1], 'image/png', `${page} og:image:type`)
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], `${image} size`)
     assert.ok(!seen.has(image), `${page} and ${seen.get(image)} share ${image}`)
     seen.set(image, page)
