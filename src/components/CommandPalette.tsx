@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { searchCommands, type Command } from "../data/commands";
 import { emailAddress } from "../data/contact";
 import { useCopyEmail } from "../useCopyEmail";
+import { useHydrated } from "../useHydrated";
 
 const LIST_ID = "command-list";
 const optionId = (command: Command) => `command-${command.id}`;
 
-const subscribeToNothing = () => () => {};
 const shortcutLabel = () => (/Mac OS X|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
 
 const MARKS = { "new-tab": "↗", download: "↓" };
@@ -21,7 +21,8 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
-  }, [active, query]);
+    // The row grows when it shows the address, so bring it back into view then too.
+  }, [active, query, copyState]);
 
   function onKeyDown(event: ReactKeyboardEvent) {
     if (event.nativeEvent.isComposing || !selected) return;
@@ -57,11 +58,22 @@ function Palette({ onClose }: { onClose: () => void }) {
           className="display min-w-0 flex-1 bg-transparent px-4 py-4 text-[1.75rem] leading-none outline-none! placeholder:text-white/50 sm:px-5"
         />
         <button type="button" onClick={onClose} aria-label="Close" className="label self-stretch px-4 text-white/60 transition-colors hover:text-white -outline-offset-4! sm:px-5">
-          Esc
+          <span className="hidden sm:pointer-fine:inline">Esc</span>
+          <span className="sm:pointer-fine:hidden">Close</span>
         </button>
       </div>
 
-      <div ref={listRef} id={LIST_ID} role="listbox" aria-label="Commands" className="max-h-[min(56vh,30rem)] overflow-y-auto overscroll-contain">
+      <div
+        ref={listRef}
+        id={LIST_ID}
+        role="listbox"
+        aria-label="Commands"
+        // The arrow keys and Enter work in the search field, so neither Tab (browsers let it stop on anything that
+        // scrolls) nor a click may move focus here.
+        tabIndex={-1}
+        onMouseDown={(event) => event.preventDefault()}
+        className="max-h-[min(56vh,30rem)] overflow-y-auto overscroll-contain"
+      >
         {results.map((command, i) => {
           const isActive = i === active;
           const row = {
@@ -76,7 +88,8 @@ function Palette({ onClose }: { onClose: () => void }) {
             <>
               <span className={`label ${isActive ? "text-black/70" : "text-white/60"}`}>{command.verb}</span>
               <span className="display text-[1.5rem] leading-none">{command.label}</span>
-              <span aria-hidden className="label">
+              {/* The address is too long to share a row on a small phone, so there it takes the next one. */}
+              <span aria-hidden className={`label ${!command.href && copyState === "failed" ? "max-sm:col-span-full max-sm:break-all" : ""}`}>
                 {mark}
               </span>
             </>
@@ -110,12 +123,11 @@ function Palette({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The nav bar's shortcut button and the palette it opens; Cmd+K or Ctrl+K toggles it from anywhere. */
-export function CommandPalette() {
+/** The nav bar's shortcut button and the palette, which Cmd+K or Ctrl+K also opens from anywhere. */
+export function CommandPalette({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  // Null in the prerendered page: the button does nothing without JavaScript, so it stays invisible until hydration.
-  const shortcut = useSyncExternalStore(subscribeToNothing, shortcutLabel, () => null);
+  // The button does nothing without JavaScript, so it stays invisible until hydration.
+  const hydrated = useHydrated();
 
   // A modal <dialog> brings Escape, the focus trap and returning focus to where it was.
   const close = () => dialogRef.current?.close();
@@ -129,12 +141,12 @@ export function CommandPalette() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "k") return;
       event.preventDefault();
-      if (dialogRef.current?.open) dialogRef.current.close();
-      else setOpen(true);
+      // Opens only: closing an open palette here would throw away a search being typed.
+      setOpen(true);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [setOpen]);
 
   return (
     <>
@@ -144,9 +156,9 @@ export function CommandPalette() {
         aria-haspopup="dialog"
         aria-label="Open command palette"
         aria-keyshortcuts="Meta+K Control+K"
-        className={`label hidden w-16 border border-white/40 py-1 text-center text-white/70 transition-colors duration-200 hover:border-white hover:bg-white hover:text-black sm:block ${shortcut ? "" : "invisible"}`}
+        className={`label hidden w-16 border border-white/40 py-1 text-center text-white/70 transition-colors duration-200 hover:border-white hover:bg-white hover:text-black sm:block ${hydrated ? "" : "invisible"}`}
       >
-        {shortcut ?? "⌘K"}
+        {hydrated ? shortcutLabel() : "⌘K"}
       </button>
       <dialog
         ref={dialogRef}
