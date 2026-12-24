@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { profile, skillGroups } from '../src/data/content.ts'
 
 test('the built homepage contains visible, usable content without JavaScript', async () => {
   const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
@@ -89,4 +90,33 @@ test('each hero packet has its own route and stays invisible until its animation
   assert.ok(routes.every(Boolean), 'a packet has no route to follow')
   assert.equal(new Set(routes).size, 3)
   for (const packet of packets) assert.match(packet, / opacity="0"/)
+})
+
+test('toolkit cells fill complete rows of 12 columns, and only the last in a row drops its right-hand rule', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const toolkit = html.slice(html.indexOf('id="toolkit"'), html.indexOf('id="about"'))
+  const cells = toolkit.split(/(?=<div class="[^"]*lg:col-span-)/).slice(1)
+  assert.equal(cells.length, skillGroups.length)
+  let column = 0
+  for (const cell of cells) {
+    column += Number(cell.match(/lg:col-span-(\d+)/)[1])
+    assert.ok(column <= 12, 'a cell wraps and leaves a gap')
+    assert.equal(/lg:hidden/.test(cell), column === 12)
+    if (column === 12) column = 0
+  }
+  assert.equal(column, 0, 'the last row is not full')
+})
+
+test('the hero links to GitHub and says what roles I am open to', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const hero = html.match(/<section id="top"[\s\S]*?<\/section>/)?.[0] ?? ''
+  assert.ok(hero.includes(`href="${profile.github}"`))
+  assert.ok(hero.includes(profile.availability))
+})
+
+test('without JavaScript the command palette leaves no inert button behind', async () => {
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+  const button = html.match(/<button[^>]*aria-label="Open command palette"[^>]*>/)?.[0] ?? ''
+  assert.match(button, /class="[^"]*\binvisible\b/)
+  assert.match(html, /<dialog[^>]*aria-label="Command palette"[^>]*><\/dialog>/)
 })

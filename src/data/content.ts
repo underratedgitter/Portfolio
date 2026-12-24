@@ -8,12 +8,22 @@ export const profile = {
   // Replace public/Suraj_Patel_Resume.pdf to update the résumé; every link on the site points here.
   resume: "/Suraj_Patel_Resume.pdf",
   location: "Bharuch / Surat, India",
+  availability: "Open to DevOps, SRE and IAM roles",
   bio: [
     "Final-year B.Tech CSE student (2027) and IAM Intern at North Star Identity. Previously ran DevOps for D-Tech, where I owned two production systems end to end: self-managed infrastructure, CI/CD with automatic rollback, security hardening, and encrypted backup and recovery.",
     "Hands-on with Docker, Kubernetes, Terraform on AWS, GitHub Actions, and Prometheus/Grafana/Loki observability, with incident-response practice through chaos testing, runbooks, and MTTR tracking.",
     "Comfortable across the full incident lifecycle: detect, triage, mitigate, resolve, postmortem.",
   ],
 };
+
+/** In-page sections, in page order, for the hero index and the command palette. */
+export const sections = [
+  { label: "Selected work", href: "#work" },
+  { label: "Experience", href: "#experience" },
+  { label: "Toolkit", href: "#toolkit" },
+  { label: "About", href: "#about" },
+  { label: "Contact", href: "#contact" },
+];
 
 export const experience: {
   id: string;

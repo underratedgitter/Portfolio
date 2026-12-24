@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { profile } from "../data/content";
+import { useHydrated } from "../useHydrated";
+import { CommandPalette } from "./CommandPalette";
 import { Scramble } from "./Scramble";
 
 const LINKS = [
@@ -14,6 +16,8 @@ export function NavBar() {
   // scroll frame, which dropped frames on Retina screens with integrated graphics. On this all-black
   // site it looks the same.
   const [open, setOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const hydrated = useHydrated();
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   // Escape closes the open mobile menu and puts keyboard focus back on the toggle that opened it.
@@ -36,7 +40,7 @@ export function NavBar() {
         </a>
 
         {/* Full nav from `sm` up; below that the toggle reveals the same links stacked. */}
-        <nav aria-label="Primary" className="hidden items-center gap-5 sm:flex sm:gap-7">
+        <nav aria-label="Primary" className="ml-auto mr-5 hidden items-center gap-5 sm:flex md:gap-7 md:mr-7">
           {LINKS.map((link) => (
             <a
               key={link.href}
@@ -55,6 +59,8 @@ export function NavBar() {
             <Scramble text="Résumé" trigger="hover" /> <span aria-hidden>↗</span>
           </a>
         </nav>
+
+        <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />
 
         <button
           ref={toggleRef}
@@ -92,6 +98,22 @@ export function NavBar() {
         >
           Résumé <span aria-hidden>↗</span>
         </a>
+        {/* Phones have no shortcut for the palette. Without JavaScript it cannot open, so it is not offered. */}
+        {hydrated && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setOpen(false);
+              // The palette gives focus back to where it was, and this button is about to be hidden.
+              toggleRef.current?.focus();
+              setPaletteOpen(true);
+            }}
+            className="label flex min-h-11 items-center justify-between border-t border-white/20 px-4 py-4 text-left transition-colors duration-200 hover:bg-white hover:text-black"
+          >
+            Search
+          </button>
+        )}
       </nav>
     </header>
   );

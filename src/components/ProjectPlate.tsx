@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import * as m from "motion/react-m";
 import { type Easing, type Variants } from "motion/react";
 import { useReducedMotion } from "../useReducedMotion";
@@ -32,6 +32,20 @@ const bar: Variants = {
   hidden: { width: 0 },
   show: ({ w, s, dur }: { w: number; s: number; dur: number }) => ({ width: w, transition: { duration: dur, delay: s * STEP, ease: "easeOut" } }),
 };
+
+// Index of the "How it works" step a visitor is pointing at, or null to show the whole drawing.
+const ActiveStep = createContext<number | null>(null);
+
+/** Parts of a drawing that belong to the given steps; they dim while a different step is active. */
+function Part({ of, children }: { of: number[]; children: ReactNode }) {
+  const activeStep = useContext(ActiveStep);
+  const dimmed = activeStep !== null && !of.includes(activeStep);
+  return (
+    <g className={`transition-opacity duration-300 ${dimmed ? "opacity-25" : ""}`}>
+      {children}
+    </g>
+  );
+}
 
 function Box({ x, y, w, h, label, dashed, s }: { x: number; y: number; w: number; h: number; label: string; dashed?: boolean; s: number }) {
   return (
@@ -132,35 +146,48 @@ function Frame({ id, fig, title, children }: { id: string; fig: string; title: s
 function AegisPlate() {
   const id = "aegis";
   const stages = [
-    { y: 98, label: "01  detect", note: "threshold + rolling z-score" },
-    { y: 178, label: "02  correlate", note: "one incident, not ten alerts" },
-    { y: 258, label: "03  investigate", note: "metrics · logs · runbooks" },
-    { y: 338, label: "04  approve", note: "named approver, second call", dashed: true },
+    { y: 98, label: "01  detect", note: "threshold + rolling z-score", steps: [0, 4] },
+    { y: 178, label: "02  correlate", note: "one incident, not ten alerts", steps: [1] },
+    { y: 258, label: "03  investigate", note: "metrics · logs · runbooks", steps: [2] },
+    { y: 338, label: "04  approve", note: "named approver, second call", steps: [3], dashed: true },
   ];
   return (
     <Frame id={id} fig="Fig. 01" title="Incident flow">
-      <Box x={40} y={130} w={120} h={40} label="checkout" s={0} />
-      <Box x={40} y={210} w={120} h={40} label="inventory" s={0.4} />
-      <m.path d="M160 150 H195 V120 M160 230 H195 V120" stroke="#fff" fill="none" variants={draw} custom={1} />
-      <Arrow id={id} d="M195 120 H228" s={1.5} />
+      {/* The signals: what detection reads, what correlation joins, and what verification re-reads. */}
+      <Part of={[0, 1, 4]}>
+        <Box x={40} y={130} w={120} h={40} label="checkout" s={0} />
+        <Box x={40} y={210} w={120} h={40} label="inventory" s={0.4} />
+        <m.path d="M160 150 H195 V120 M160 230 H195 V120" stroke="#fff" fill="none" variants={draw} custom={1} />
+        <Arrow id={id} d="M195 120 H228" s={1.5} />
+      </Part>
       {stages.map((stage, i) => {
         const s = 2 + i * 1.2;
+        const last = i === stages.length - 1;
         return (
           <g key={stage.label}>
-            <Box x={230} y={stage.y} w={180} h={44} label={stage.label} dashed={stage.dashed} s={s} />
-            <Note x={428} y={stage.y + 27} s={s + 0.5}>
-              {stage.note}
-            </Note>
-            <Arrow id={id} d={`M320 ${stage.y + 44} V${i < stages.length - 1 ? stage.y + 78 : 420}`} s={s + 0.6} />
+            <Part of={stage.steps}>
+              <Box x={230} y={stage.y} w={180} h={44} label={stage.label} dashed={stage.dashed} s={s} />
+              <Note x={428} y={stage.y + 27} s={s + 0.5}>
+                {stage.note}
+              </Note>
+            </Part>
+            {/* The arrow into a stage belongs to that stage; the last one leads to the fix itself. */}
+            <Part of={last ? [3, 4] : stages[i + 1].steps}>
+              <Arrow id={id} d={`M320 ${stage.y + 44} V${last ? 420 : stage.y + 78}`} s={s + 0.6} />
+            </Part>
           </g>
         );
       })}
-      <Note x={428} y={303} s={5.1}>
-        · incident timeline
-      </Note>
-      <Headline x={320} y={446} anchor="middle" s={7.2}>
-        bounded remediation
-      </Headline>
+      <Part of={[2]}>
+        <Note x={428} y={303} s={5.1}>
+          · incident timeline
+        </Note>
+      </Part>
+      <Part of={[3, 4]}>
+        <Headline x={320} y={446} anchor="middle" s={7.2}>
+          bounded remediation
+        </Headline>
+      </Part>
     </Frame>
   );
 }
@@ -206,51 +233,67 @@ function TerraformPlate() {
 
 function SocietyPlate() {
   const id = "society";
-  const sources = ["guard", "kiosk", "terminal"];
   return (
     <Frame id={id} fig="Fig. 02" title="Visitor to gate">
-      <Box x={24} y={84} w={110} h={40} label="resident" s={0} />
-      <Arrow id={id} d="M134 104 H164" s={0.4} />
-      <Box x={166} y={84} w={130} h={40} label="PIN · QR pass" s={0.7} />
-      <Note x={316} y={100} s={1.1}>
-        HMAC-hashed at rest,
-      </Note>
-      <Note x={316} y={120} s={1.1}>
-        shown exactly once
-      </Note>
-      <Arrow id={id} d="M231 124 V226" dashed s={1.4} />
+      <Part of={[0, 1]}>
+        <Box x={24} y={84} w={110} h={40} label="resident" s={0} />
+        <Arrow id={id} d="M134 104 H164" s={0.4} />
+        <Box x={166} y={84} w={130} h={40} label="PIN · QR pass" s={0.7} />
+      </Part>
+      <Part of={[0]}>
+        <Note x={316} y={100} s={1.1}>
+          HMAC-hashed at rest,
+        </Note>
+        <Note x={316} y={120} s={1.1}>
+          shown exactly once
+        </Note>
+      </Part>
+      <Part of={[1, 2]}>
+        <Arrow id={id} d="M231 124 V226" dashed s={1.4} />
+        <Box x={24} y={196} w={110} h={36} label="guard" s={1.8} />
+      </Part>
 
-      {sources.map((label, i) => (
-        <Box key={label} x={24} y={196 + i * 48} w={110} h={36} label={label} s={1.8 + i * 0.3} />
-      ))}
-      <m.path d="M134 214 H155 V250 M134 262 H155 M134 310 H155 V250" stroke="#fff" fill="none" variants={draw} custom={2.8} />
-      <Arrow id={id} d="M155 250 H174" s={3.1} />
-      <Box x={176} y={228} w={110} h={44} label="verify" s={3.4} />
-      <Arrow id={id} d="M286 250 H314" s={3.9} />
-      <Box x={316} y={228} w={130} h={44} label="redeem once" s={4.2} />
-      <Arrow id={id} d="M446 250 H474" s={4.7} />
-      <Box x={476} y={228} w={140} h={44} label="gate controller" s={5} />
+      <Part of={[2]}>
+        <Box x={24} y={244} w={110} h={36} label="kiosk" s={2.1} />
+        <Box x={24} y={292} w={110} h={36} label="terminal" s={2.4} />
+        <m.path d="M134 214 H155 V250 M134 262 H155 M134 310 H155 V250" stroke="#fff" fill="none" variants={draw} custom={2.8} />
+        <Arrow id={id} d="M155 250 H174" s={3.1} />
+        <Box x={176} y={228} w={110} h={44} label="verify" s={3.4} />
+        <Note x={231} y={300} anchor="middle" s={3.8}>
+          scope · window
+        </Note>
+        <Note x={231} y={320} anchor="middle" s={3.8}>
+          uses · revoked
+        </Note>
+      </Part>
 
-      <Note x={231} y={300} anchor="middle" s={3.8}>
-        scope · window
-      </Note>
-      <Note x={231} y={320} anchor="middle" s={3.8}>
-        uses · revoked
-      </Note>
-      <Note x={381} y={300} anchor="middle" s={4.6}>
-        one use, atomically
-      </Note>
-      <Note x={546} y={300} anchor="middle" s={5.4}>
-        signed MQTT OPEN
-      </Note>
-      <Note x={546} y={320} anchor="middle" s={5.4}>
-        nonce · 30 s expiry
-      </Note>
+      <Part of={[3]}>
+        <Arrow id={id} d="M286 250 H314" s={3.9} />
+        <Box x={316} y={228} w={130} h={44} label="redeem once" s={4.2} />
+        <Note x={381} y={300} anchor="middle" s={4.6}>
+          one use, atomically
+        </Note>
+      </Part>
 
-      <Box x={24} y={352} w={592} h={40} label="append-only access log" dashed s={6} />
-      <Headline x={320} y={446} anchor="middle" s={6.6}>
-        no pass is ever spent twice
-      </Headline>
+      <Part of={[4]}>
+        <Arrow id={id} d="M446 250 H474" s={4.7} />
+        <Box x={476} y={228} w={140} h={44} label="gate controller" s={5} />
+        <Note x={546} y={300} anchor="middle" s={5.4}>
+          signed MQTT OPEN
+        </Note>
+        <Note x={546} y={320} anchor="middle" s={5.4}>
+          nonce · 30 s expiry
+        </Note>
+      </Part>
+
+      <Part of={[2, 3, 4]}>
+        <Box x={24} y={352} w={592} h={40} label="append-only access log" dashed s={6} />
+      </Part>
+      <Part of={[3]}>
+        <Headline x={320} y={446} anchor="middle" s={6.6}>
+          no pass is ever spent twice
+        </Headline>
+      </Part>
     </Frame>
   );
 }
@@ -310,39 +353,53 @@ function MailroomPlate() {
   const id = "mail";
   return (
     <Frame id={id} fig="Fig. 05" title="Campaign to inbox">
-      <Box x={24} y={96} w={120} h={40} label="template" s={0} />
-      <Box x={24} y={156} w={120} h={40} label="recipients" s={0.3} />
-      <m.path d="M144 116 H165 V150 M144 176 H165 V150" stroke="#fff" fill="none" variants={draw} custom={0.8} />
-      <Arrow id={id} d="M165 150 H184" s={1.1} />
-      <Box x={186} y={130} w={110} h={40} label="preview" s={1.4} />
-      <Arrow id={id} d="M296 150 H330" s={1.9} />
-      <Box x={332} y={130} w={124} h={40} label="suppression" s={2.2} />
-      <Arrow id={id} d="M456 150 H478" s={2.7} />
-      <Box x={480} y={130} w={136} h={40} label="rate caps" s={3} />
-      <Note x={394} y={118} anchor="middle" s={2.6}>
-        unsubscribed · bounced
-      </Note>
-      <Note x={548} y={118} anchor="middle" s={3.4}>
-        per hour, per day
-      </Note>
+      <Part of={[1]}>
+        <Box x={24} y={96} w={120} h={40} label="template" s={0} />
+        <Box x={24} y={156} w={120} h={40} label="recipients" s={0.3} />
+        <m.path d="M144 116 H165 V150 M144 176 H165 V150" stroke="#fff" fill="none" variants={draw} custom={0.8} />
+        <Arrow id={id} d="M165 150 H184" s={1.1} />
+        <Box x={186} y={130} w={110} h={40} label="preview" s={1.4} />
+      </Part>
 
-      <Arrow id={id} d="M548 170 V256" s={3.8} />
-      <Box x={480} y={258} w={136} h={40} label="your SMTP" s={4.1} />
-      <Arrow id={id} d="M548 298 V336" s={4.6} />
-      <Box x={480} y={338} w={136} h={40} label="inbox" s={4.9} />
+      <Part of={[2]}>
+        <Arrow id={id} d="M296 150 H330" s={1.9} />
+        <Box x={332} y={130} w={124} h={40} label="suppression" s={2.2} />
+        <Arrow id={id} d="M456 150 H478" s={2.7} />
+        <Box x={480} y={130} w={136} h={40} label="rate caps" s={3} />
+        <Note x={394} y={118} anchor="middle" s={2.6}>
+          unsubscribed · bounced
+        </Note>
+        <Note x={548} y={118} anchor="middle" s={3.4}>
+          per hour, per day
+        </Note>
+        <Arrow id={id} d="M548 170 V256" s={3.8} />
+      </Part>
 
-      <Arrow id={id} d="M480 278 H324" dashed s={5.2} />
-      <Box x={186} y={258} w={136} h={40} label="sent.jsonl" s={5.4} />
-      <Note x={254} y={326} anchor="middle" s={5.8}>
-        who got what;
-      </Note>
-      <Note x={254} y={346} anchor="middle" s={5.8}>
-        resume after a crash
-      </Note>
+      <Part of={[0, 2, 3]}>
+        <Box x={480} y={258} w={136} h={40} label="your SMTP" s={4.1} />
+      </Part>
+      <Part of={[2]}>
+        <Arrow id={id} d="M548 298 V336" s={4.6} />
+        <Box x={480} y={338} w={136} h={40} label="inbox" s={4.9} />
+      </Part>
 
-      <Headline x={24} y={446} s={6.4}>
-        no tracking pixels, no rewritten links
-      </Headline>
+      <Part of={[3]}>
+        <Arrow id={id} d="M480 278 H324" dashed s={5.2} />
+        <Box x={186} y={258} w={136} h={40} label="sent.jsonl" s={5.4} />
+        <Note x={254} y={326} anchor="middle" s={5.8}>
+          who got what;
+        </Note>
+        <Note x={254} y={346} anchor="middle" s={5.8}>
+          resume after a crash
+        </Note>
+      </Part>
+
+      {/* True of the whole product rather than of any one step. */}
+      <Part of={[]}>
+        <Headline x={24} y={446} s={6.4}>
+          no tracking pixels, no rewritten links
+        </Headline>
+      </Part>
     </Frame>
   );
 }
@@ -410,8 +467,7 @@ function FallbackPlate({ title }: { title: string }) {
   );
 }
 
-export function ProjectPlate({ id, title }: { id: string; title?: string }) {
+export function ProjectPlate({ id, title, activeStep = null }: { id: string; title?: string; activeStep?: number | null }) {
   const Plate = PLATES[id];
-  if (Plate) return <Plate />;
-  return <FallbackPlate title={title ?? id} />;
+  return <ActiveStep value={activeStep}>{Plate ? <Plate /> : <FallbackPlate title={title ?? id} />}</ActiveStep>;
 }

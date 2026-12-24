@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CropMarks } from "./CropMarks";
 import { Reveal } from "./Reveal";
 import { Rule } from "./Rule";
 import { Scramble } from "./Scramble";
@@ -24,6 +25,7 @@ export function LabelCell({ title, note, id, align = "start" }: { title: ReactNo
         <h2 className={`display text-[3.2rem] sm:text-[5.25rem] ${note ? "mt-8 sm:mt-12" : "mt-12 sm:mt-16"} ${ALIGN[align]}`}>{title}</h2>
       </Reveal>
       <Rule />
+      <CropMarks />
     </div>
   );
 }
