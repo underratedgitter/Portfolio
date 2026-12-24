@@ -11,74 +11,99 @@ import { preview } from 'vite'
 // Lays the built page out in a real Chrome (CHROME_PATH, or the local install Lighthouse also uses), driven over
 // the DevTools protocol, because only a browser can tell whether text fits.
 const CHROME = process.env.CHROME_PATH ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome')
-const WIDTHS = [320, 360, 375, 390, 414, 640, 768, 1024, 1280, 1440]
+// Two phones, the `sm` breakpoint (where the maximum size doubles), a tablet and a desktop.
+const WIDTHS = [320, 375, 640, 768, 1280]
 
-let site, chrome, profile, socket
+let site, chrome, exited, profile, socket
 let lastId = 0
 const replies = new Map()
+const heldFonts = new Map()
 
 function send(method, params = {}, sessionId) {
+  if (socket?.readyState !== WebSocket.OPEN) return Promise.reject(new Error('Chrome is not connected'))
   const id = ++lastId
   socket.send(JSON.stringify({ id, method, params, sessionId }))
   return new Promise((resolve, reject) => replies.set(id, { resolve, reject }))
+}
+
+function receive({ data }) {
+  const { id, result, error, method, params, sessionId } = JSON.parse(data)
+  if (method === 'Fetch.requestPaused') heldFonts.set(sessionId, [...(heldFonts.get(sessionId) ?? []), params.requestId])
+  if (error) replies.get(id)?.reject(new Error(error.message))
+  else replies.get(id)?.resolve(result)
+  replies.delete(id)
 }
 
 before(async () => {
   site = await preview({ logLevel: 'silent', preview: { host: '127.0.0.1', port: 4319, open: false } })
   profile = await mkdtemp(join(tmpdir(), 'hero-name-'))
   chrome = spawn(CHROME, ['--headless=new', '--no-sandbox', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  // Settles once however Chrome ends: it exits, a signal kills it, or it never starts.
+  exited = new Promise((resolve) => {
+    chrome.once('error', (error) => resolve(error.message))
+    chrome.once('exit', (code, signal) => resolve(`it ended with ${signal ?? `code ${code}`}`))
+  })
   const endpoint = await new Promise((resolve, reject) => {
-    chrome.on('error', (error) => reject(new Error(`This test needs Chrome; set CHROME_PATH to its location (${error.message})`)))
-    chrome.on('exit', (code) => reject(new Error(`Chrome exited with code ${code} before it was ready`)))
+    exited.then((reason) => reject(new Error(`This test needs Chrome; set CHROME_PATH to its location (${reason})`)))
     createInterface({ input: chrome.stderr }).on('line', (line) => {
       const url = line.match(/DevTools listening on (ws:\S+)/)?.[1]
       if (url) resolve(url)
     })
   })
   socket = new WebSocket(endpoint)
-  await once(socket, 'open')
-  socket.addEventListener('message', ({ data }) => {
-    const { id, result, error } = JSON.parse(data)
-    if (error) replies.get(id)?.reject(new Error(error.message))
-    else replies.get(id)?.resolve(result)
-    replies.delete(id)
+  socket.addEventListener('message', receive)
+  socket.addEventListener('close', () => {
+    for (const { reject } of replies.values()) reject(new Error('Chrome disconnected'))
+    replies.clear()
   })
+  await once(socket, 'open')
 }, { timeout: 30_000 })
 
 after(async () => {
-  socket?.close()
-  if (chrome?.pid && chrome.exitCode === null) {
-    chrome.kill()
-    await once(chrome, 'exit')
+  try {
+    chrome?.kill()
+    const force = setTimeout(() => chrome?.kill('SIGKILL'), 5_000)
+    await exited
+    clearTimeout(force)
+  } finally {
+    await site?.close()
+    if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
-  await site?.close()
-  if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 5 })
-})
+}, { timeout: 30_000 })
 
-// Runs in the page before its own scripts: `cutOff()` is how many pixels of the name fall outside its line or the
-// screen, and `intro` keeps the worst value of every frame from the first one that has the name.
-function watchName() {
-  window.cutOff = () => {
-    const line = document.querySelector('h1 > span')
-    if (!line) return 0
-    const range = document.createRange()
-    range.selectNodeContents(line.firstElementChild)
-    const name = range.getBoundingClientRect()
-    const box = line.getBoundingClientRect()
-    return Math.max(box.left - name.left, name.right - box.right, -name.left, name.right - document.documentElement.clientWidth)
+// Runs in the page before its own scripts and records every frame that has the name, so the whole intro is covered:
+// how many pixels of the name fall outside its line or the screen, how far the page scrolls sideways, and the
+// heading's heights (more than one means the name changed its number of lines and moved the page).
+function watchName(enlarge) {
+  if (enlarge) {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(':root { text-size-adjust: 200% !important }')
+    document.adoptedStyleSheets = [sheet]
   }
-  window.intro = { frames: 0, cutOff: -Infinity }
+  window.seen = { moving: false, settled: false, cutOff: 0, sideways: 0, heights: [] }
   requestAnimationFrame(function sample() {
-    if (document.querySelector('h1 > span')) {
-      window.intro.frames++
-      window.intro.cutOff = Math.max(window.intro.cutOff, window.cutOff())
+    const line = document.querySelector('h1 > span')
+    if (line) {
+      const range = document.createRange()
+      range.selectNodeContents(line.firstElementChild)
+      const name = range.getBoundingClientRect()
+      const box = line.getBoundingClientRect()
+      const { clientWidth, scrollWidth } = document.documentElement
+      const moving = !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(line.firstElementChild).transform)
+      window.seen.settled = window.seen.moving && !moving
+      window.seen.moving ||= moving
+      window.seen.cutOff = Math.max(window.seen.cutOff, box.left - name.left, name.right - box.right, -name.left, name.right - clientWidth)
+      window.seen.sideways = Math.max(window.seen.sideways, scrollWidth - clientWidth)
+      if (!window.seen.heights.includes(line.offsetHeight)) window.seen.heights.push(line.offsetHeight)
     }
     requestAnimationFrame(sample)
   })
 }
 
-async function measure({ font = 'headline', textSize = 1, enlarge = false }) {
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
+async function load({ width, lateFont = false, fontSize = 16, enlarge = false }) {
+  // Its own browser context: an empty cache, and no waiting for the other tabs' connections.
+  const { browserContextId } = await send('Target.createBrowserContext')
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
   const page = (method, params) => send(method, params, sessionId)
   const evaluate = async (expression) => {
@@ -86,69 +111,66 @@ async function measure({ font = 'headline', textSize = 1, enlarge = false }) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
     return result.value
   }
-  // Chrome only honours text-size-adjust, used by `enlarge`, on mobile screens.
-  const resize = (width) => page('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: enlarge })
-
-  await page('Page.enable')
-  await page('Network.enable')
-  // Background tabs get no animation frames, and the tabs in this test load side by side.
-  await page('Emulation.setFocusEmulationEnabled', { enabled: true })
-  if (font === 'fallback') await page('Network.setBlockedURLs', { urls: ['*akira-expanded*'] })
-  await page('Page.setFontSizes', { fontSizes: { standard: 16 * textSize } })
-  await page('Page.addScriptToEvaluateOnNewDocument', { source: `(${watchName})()` })
-  await resize(WIDTHS[0])
-  await page('Page.navigate', { url: site.resolvedUrls.local[0] })
-
-  // The intro is over once the name has settled at its resting place.
-  const settled = await evaluate(`new Promise((resolve) => {
+  // Resolves two frames after the condition holds, so the watcher has seen the result.
+  const until = (condition) => evaluate(`new Promise((resolve, reject) => {
     const started = performance.now()
     const check = () => {
-      const name = document.querySelector('h1 > span > span')
-      const done = window.intro?.frames > 1 && name && document.fonts.status === 'loaded' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(name).transform)
-      if (done || performance.now() - started > 10000) resolve(Boolean(done))
+      if (${condition}) requestAnimationFrame(() => requestAnimationFrame(resolve))
+      else if (performance.now() - started > 20000) reject(new Error('timed out at ${width}px'))
       else setTimeout(check, 50)
     }
     check()
   })`)
-  assert.ok(settled, 'the intro never finished')
-  assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'), `${16 * textSize}px`)
-  const status = await evaluate(`[...document.fonts].find((face) => face.family.includes('Akira')).status`)
-  assert.equal(status, font === 'fallback' ? 'error' : 'loaded')
-
-  if (enlarge) {
-    const grew = await evaluate(`(() => {
-      const line = document.querySelector('h1 > span')
-      const before = line.offsetHeight
-      document.head.insertAdjacentHTML('beforeend', '<style>:root { text-size-adjust: 200% !important }</style>')
-      return line.offsetHeight / before
-    })()`)
-    assert.ok(grew > 1.9, `Chrome did not enlarge the name (${grew}x)`)
+  const usesHeadlineFont = async () => {
+    const { root } = await page('DOM.getDocument')
+    const { nodeId } = await page('DOM.querySelector', { nodeId: root.nodeId, selector: 'h1 > span > span' })
+    return (await page('CSS.getPlatformFontsForNode', { nodeId })).fonts.every((font) => font.isCustomFont)
   }
 
-  const problems = []
-  const intro = await evaluate('window.intro.cutOff')
-  if (intro > 0.5) problems.push(`${WIDTHS[0]}px, during the intro: ${intro.toFixed(1)}px cut off`)
-  for (const width of WIDTHS) {
-    await resize(width)
-    const { cutOff, sideways } = await evaluate(`({ cutOff: window.cutOff(), sideways: document.documentElement.scrollWidth - innerWidth })`)
-    if (cutOff > 0.5) problems.push(`${width}px: ${cutOff.toFixed(1)}px cut off`)
-    if (sideways > 0) problems.push(`${width}px: the page scrolls ${sideways}px sideways`)
+  await page('Page.enable')
+  await page('DOM.enable')
+  await page('CSS.enable')
+  // Background tabs get no animation frames, and the tabs in this test load side by side.
+  await page('Emulation.setFocusEmulationEnabled', { enabled: true })
+  // Chrome only honours text-size-adjust, used by `enlarge`, on mobile screens.
+  await page('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: enlarge })
+  // The intro must play even on a computer set to reduce motion.
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+  await page('Page.setFontSizes', { fontSizes: { standard: fontSize } })
+  if (lateFont) await page('Fetch.enable', { patterns: [{ urlPattern: '*akira-expanded*' }] })
+  await page('Page.addScriptToEvaluateOnNewDocument', { source: `(${watchName})(${enlarge})` })
+  await page('Page.navigate', { url: site.resolvedUrls.local[0] })
+
+  // The intro is over once the name has moved and come to rest.
+  await until('window.seen?.settled')
+  assert.equal(await usesHeadlineFont(), !lateFont, `${width}px: wrong font during the intro`)
+  if (lateFont) {
+    for (const requestId of heldFonts.get(sessionId)) await page('Fetch.continueRequest', { requestId })
+    await until(`[...document.fonts].find((face) => face.family.includes('Akira')).status === 'loaded'`)
   }
-  await send('Target.closeTarget', { targetId })
-  return problems
+
+  assert.equal(await evaluate('getComputedStyle(document.documentElement).fontSize'), `${enlarge ? fontSize * 2 : fontSize}px`)
+  const { cutOff, sideways, heights } = await evaluate('window.seen')
+  await send('Target.disposeBrowserContext', { browserContextId })
+  return [
+    cutOff > 0.5 && `${width}px: ${cutOff.toFixed(1)}px cut off`,
+    sideways > 0 && `${width}px: the page scrolls ${sideways}px sideways`,
+    heights.length > 1 && `${width}px: the heading changed height, ${heights.join(' to ')}px`,
+  ].filter(Boolean)
 }
 
-const CASES = {
-  'the headline font': {},
-  'the fallback font': { font: 'fallback' },
-  'the headline font and a 200% browser font size': { textSize: 2 },
-  'the fallback font and a 200% browser font size': { font: 'fallback', textSize: 2 },
+const TEXT = {
+  'normal text': {},
+  'a 200% browser font size': { fontSize: 32 },
   // Firefox's text-only zoom and iOS text size multiply every font size, even ones set from the layout width.
   'all text enlarged to 200% after layout': { enlarge: true },
 }
 
-for (const [name, options] of Object.entries(CASES)) {
-  test(`the whole hero name is visible at every width, with ${name}`, { timeout: 30_000 }, async () => {
-    assert.deepEqual(await measure(options), [])
-  })
+for (const [text, options] of Object.entries(TEXT)) {
+  for (const lateFont of [false, true]) {
+    test(`the whole hero name shows and stays put, with ${text}${lateFont ? ' and a late headline font' : ''}`, { timeout: 60_000 }, async () => {
+      const problems = await Promise.all(WIDTHS.map((width) => load({ width, lateFont, ...options })))
+      assert.deepEqual(problems.flat(), [])
+    })
+  }
 }

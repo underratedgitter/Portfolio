@@ -49,8 +49,9 @@ function LocalTime() {
 
 function MaskedLine({ children, delay, className = "", tracking }: { children: string; delay: number; className?: string; tracking: string }) {
   const reduceMotion = useReducedMotion();
+  // The padding, cancelled by the margin, keeps the tall capitals of the fallback font from being clipped.
   return (
-    <span className={`block overflow-hidden leading-[1] ${className}`}>
+    <span className={`-my-[0.04em] block overflow-hidden py-[0.04em] leading-[1] ${className}`}>
       <m.span
         className={`inline-block ${ENTRY}`}
         style={{ letterSpacing: tracking }}
@@ -100,7 +101,7 @@ export function Hero() {
             IAM Intern at North Star Identity
           </m.p>
 
-          {/* The name is 9.47em wide in Akira Expanded, its widest font, so 1/9.5 of the line always fits. It may still wrap, for browsers that enlarge text after layout units are resolved. */}
+          {/* The name is 9.47em wide in Akira Expanded, its widest font, so 1/9.5 of the line always fits. At normal text size that is below the maximum on screens under about 400px and from `sm` to 766px. It may still wrap, for browsers that enlarge text after layout units are resolved. */}
           <h1 className="hero-type @container mt-6 text-right leading-none sm:mt-8">
             <MaskedLine delay={0.15} tracking="0em" className="text-[min(2.25rem,calc(100cqw/9.5))] sm:text-[min(4.5rem,calc(100cqw/9.5))]">
               Suraj Patel
