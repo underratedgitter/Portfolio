@@ -1,4 +1,4 @@
-import { education, experience, profile, projects, siteOrigin as ORIGIN } from '../src/data/content.ts'
+import { experience, profile, projects, siteOrigin as ORIGIN } from '../src/data/content.ts'
 
 // Pages the build emits: the homepage (prerender.mjs), the HTML résumé and one case study per featured project (static-pages.mjs).
 const featured = projects.filter((project) => project.featured)
@@ -19,7 +19,6 @@ function person() {
     ...personName,
     ...(current && { jobTitle: current.role, worksFor: { '@type': 'Organization', name: current.org } }),
     sameAs: [profile.github, profile.linkedin],
-    alumniOf: { '@type': 'CollegeOrUniversity', name: education.school.split(',')[0] },
     address: {
       '@type': 'PostalAddress',
       addressLocality: profile.location.split(',')[0],

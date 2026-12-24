@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PAGES, pageJsonLd } from '../scripts/seo.mjs'
+import { profile } from '../src/data/content.ts'
 
 const dist = new URL('../dist/', import.meta.url)
 const read = (path) => readFile(new URL(path, dist), 'utf8')
@@ -118,6 +119,19 @@ test('the JSON-LD states only what its page shows', async () => {
     }
     const { name } = graph.find((item) => item['@id'] === `https://thepatelsuraj.dev${page}#webpage`)
     assert.ok(decode(html.match(/<title>([^<]+)<\/title>/)[1]).startsWith(name), `${page}: ${name}`)
+  }
+})
+
+test('the JSON-LD calls nobody an alumnus while the page text calls them a student', async () => {
+  // alumniOf is for former students. The bio is the text that says which one applies, on the homepage and the résumé.
+  const student = profile.bio.find((paragraph) => /\bstudent\b/i.test(paragraph))
+  for (const page of ['/', '/resume/']) {
+    const text = decode((await read(pagePath(page))).replace(/<[^>]+>/g, ' '))
+    for (const paragraph of profile.bio) assert.ok(text.includes(paragraph), `${page}: the bio is not shown`)
+  }
+  for (const page of PAGES) {
+    const [data] = jsonLdBlocks(await read(pagePath(page)))
+    if (student) assert.doesNotMatch(data, /"alumni(Of)?"/, `${page}: the bio says "${student.slice(0, 40)}…"`)
   }
 })
 

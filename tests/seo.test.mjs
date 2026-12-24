@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { education, experience, profile, projects } from '../src/data/content.ts'
+import { experience, profile, projects } from '../src/data/content.ts'
 import { PAGES, addJsonLd, jsonLdScript, pageJsonLd, personJsonLd, sitemapXml } from '../scripts/seo.mjs'
 
 test('person JSON-LD is derived from the site content', () => {
@@ -12,7 +12,6 @@ test('person JSON-LD is derived from the site content', () => {
   assert.equal(person.jobTitle, current?.role)
   assert.deepEqual(person.sameAs, [profile.github, profile.linkedin, profile.leetcode])
   assert.equal(person.worksFor.name, current?.org)
-  assert.ok(education.school.startsWith(person.alumniOf.name))
   assert.ok(profile.location.startsWith(person.address.addressLocality))
 })
 
