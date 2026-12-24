@@ -155,6 +155,40 @@ test('inline <style> blocks fit the style-src hashes in the Nginx reference conf
   }
 })
 
+// Attribute names of every tag, split the way an HTML parser does: whitespace or "/" separates attributes, and none is
+// needed after a closing quote. Every "<" and letter starts a tag here, even in comments and quoted values, so a tag
+// this misreads cannot hide the next one.
+function eventAttributes(html) {
+  const found = []
+  for (const tag of html.matchAll(/<[a-z][^\t\n\f\r />]*/gi)) {
+    const attribute = /[\t\n\f\r /]*([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >"'][^\t\n\f\r >]*))?/y
+    attribute.lastIndex = tag.index + tag[0].length
+    for (let match = attribute.exec(html); match; match = attribute.exec(html)) {
+      if (/^on/i.test(match[1])) found.push(`${tag[0]} ${match[1]}`)
+    }
+  }
+  return found
+}
+
+test('event attributes are found however they are separated, and only in tags', () => {
+  for (const html of [
+    '<svg/onload="alert(1)"></svg>',
+    '<svg onload="alert(1)"></svg>',
+    '<svg\n\tONLOAD\n=\nalert(1)>',
+    '<img src="x"onerror="alert(1)">',
+    "<img alt='a > b'/onerror='alert(1)'>",
+    '<img src=x / onerror=alert(1)>',
+    '<img alt=""//onerror=alert(1)>',
+    '<body onpageshow>',
+    '<p title="unclosed><svg/onload=alert(1)>',
+  ]) {
+    assert.equal(eventAttributes(html).length, 1, html)
+  }
+  for (const html of ['<p>Turn on = off</p>', '<a href="/on/onload=x">on</a>', '<a href=/x/onload=1>', '<p title="set onload=x">', '<p data-on="x" content="x">']) {
+    assert.deepEqual(eventAttributes(html), [], html)
+  }
+})
+
 test('inline scripts fit the Content-Security-Policy in the Nginx reference config', async () => {
   const conf = await readFile(new URL('../deploy/nginx-portfolio.conf', import.meta.url), 'utf8')
   const location = cspFromNginxConf(conf)
@@ -163,7 +197,7 @@ test('inline scripts fit the Content-Security-Policy in the Nginx reference conf
 
   for (const page of pages) {
     const html = await read(page)
-    assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${page}: inline event handlers are blocked by script-src`)
+    assert.deepEqual(eventAttributes(html), [], `${page}: inline event handlers are blocked by script-src`)
     for (const [, attributes, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
       const type = attributes.match(/\btype="([^"]*)"/)?.[1] ?? 'text/javascript'
       const src = attributes.match(/\bsrc="([^"]*)"/)?.[1]
